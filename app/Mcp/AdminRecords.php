@@ -156,6 +156,11 @@ class AdminRecords
 
         $data = Validator::make($fields, $rules)->validate();
         self::checkUnique($type, $record, $data);
+        // The editor's HTML is shown as HTML: clean it with the site's sanitizer (Filament's, or the app's own binding
+        // of HtmlSanitizerInterface), so text an agent picked up can't put a script or event handler on the site.
+        if (in_array($type, ['news', 'article'], true) && is_string($data['content'] ?? null)) {
+            $data['content'] = Str::sanitizeHtml($data['content']);
+        }
         $tags = array_key_exists('tags', $data) ? array_map('intval', $data['tags'] ?? []) : null;
         unset($data['tags']);
 
@@ -226,7 +231,8 @@ class AdminRecords
                 'image' => $image,
                 'image_caption' => ['nullable', 'string', 'max:1024'],
                 'source_name' => ['nullable', 'string', 'max:255'],
-                'source_url' => ['nullable', 'string', 'max:1024'],
+                // Rendered as a link's href: only web addresses (no javascript: or data:).
+                'source_url' => ['nullable', 'string', 'max:1024', 'url:http,https'],
                 'content' => ['required', 'string'],
                 'is_original' => ['required', 'boolean'],
                 'slug' => ['required', 'string', 'max:255'],
@@ -248,8 +254,8 @@ class AdminRecords
             'photo' => [
                 'name' => ['required', 'string', 'max:255'],
                 'author_name' => ['required', 'string', 'max:255'],
-                'flickr_link' => ['required', 'url', 'max:1024', Rule::unique('photos', 'flickr_link')->ignore($id)],
-                'thumbnail_url' => ['required', 'url', 'max:1024'],
+                'flickr_link' => ['required', 'url:http,https', 'max:1024', Rule::unique('photos', 'flickr_link')->ignore($id)],
+                'thumbnail_url' => ['required', 'url:http,https', 'max:1024'],
                 'thumbnail_width' => ['required', 'integer', 'min:1', 'max:65535'],
                 'thumbnail_height' => ['required', 'integer', 'min:1', 'max:65535'],
                 'is_published' => ['required', 'boolean'],

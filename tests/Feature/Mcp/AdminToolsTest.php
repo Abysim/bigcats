@@ -123,6 +123,46 @@ class AdminToolsTest extends TestCase
         $this->assertTrue(Photo::firstOrFail()->is_published);
     }
 
+    public function test_source_url_must_be_a_web_address_and_content_is_sanitized(): void
+    {
+        $news = $this->news();
+        foreach (['javascript:alert(1)', 'data:text/html;base64,PHNjcmlwdD4=', '" onmouseover="alert(1)'] as $bad) {
+            SiteServer::tool(AdminSaveTool::class, ['type' => 'news', 'id' => $news->id, 'fields' => ['source_url' => $bad]])->assertHasErrors();
+        }
+        SiteServer::tool(AdminSaveTool::class, ['type' => 'news', 'id' => $news->id, 'fields' => ['source_url' => 'https://example.com/a?b=1']])->assertHasNoErrors();
+        SiteServer::tool(AdminSaveTool::class, ['type' => 'photo', 'fields' => ['name' => 'Лев', 'author_name' => 'A',
+            'flickr_link' => 'javascript:alert(1)', 'thumbnail_url' => 'https://live.staticflickr.com/1.jpg', 'thumbnail_width' => 1, 'thumbnail_height' => 1]])->assertHasErrors();
+
+        SiteServer::tool(AdminSaveTool::class, ['type' => 'news', 'id' => $news->id, 'fields' => [
+            'content' => '<p onclick="alert(1)">Лев<script>alert(2)</script><img src="x" onerror="alert(3)"></p>',
+        ]])->assertHasNoErrors();
+        $content = $news->refresh()->content;
+        $this->assertStringContainsString('Лев', $content);
+        $this->assertStringNotContainsString('<script', $content);
+        $this->assertStringNotContainsString('onclick', $content);
+        $this->assertStringNotContainsString('onerror', $content);
+    }
+
+    public function test_the_source_link_and_tag_names_are_escaped_where_they_are_shown(): void
+    {
+        $tag = Tag::create(['slug' => 'lion', 'name' => '<img src=x onerror=alert(1)>', 'type_id' => $this->type->id]);
+        $news = $this->news(['source_name' => '<b onmouseover=alert(1)>Src</b>', 'source_url' => 'https://example.com/?a="><script>alert(1)</script>']);
+        $news->tags()->attach($tag);
+
+        $link = (string) \App\Helpers\SourceLink::format($news->source_name, $news->source_url);
+        $this->assertStringNotContainsString('<script', $link);
+        $this->assertStringNotContainsString('<b ', $link);
+        $this->assertStringContainsString('&lt;b onmouseover=alert(1)&gt;Src&lt;/b&gt;', $link);
+        $this->assertSame(e('<b>x</b>'), (string) \App\Helpers\SourceLink::format('<b>x</b>', null));
+
+        $page = $this->get($news->refresh()->getUrl());
+        $page->assertOk();
+        $page->assertDontSee('<img src=x onerror=alert(1)>', false);
+        $page->assertSee(e('<img src=x onerror=alert(1)>'), false);
+        $page->assertDontSee('<b onmouseover=alert(1)>', false);
+        $page->assertDontSee('"><script>alert(1)</script>', false);
+    }
+
     public function test_delete_removes_the_records_and_names_missing_ids(): void
     {
         $a = $this->news(['slug' => 'a']);

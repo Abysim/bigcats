@@ -11,9 +11,11 @@ return [
 
     'git' => env('DEPLOY_GIT', 'git'),
 
-    // PHP CLI for composer and artisan, used when it exists (else the CLI next to the running PHP, as locally). On
-    // bigcats the default `php` in PATH (/opt/alt/php83) has a broken PDO driver: always use ea-php83 there.
-    'php' => env('DEPLOY_PHP', '/opt/cpanel/ea-php83/root/usr/bin/php'),
+    // PHP CLI for composer and artisan. Empty (or a file that doesn't exist) means the CLI next to the PHP the site
+    // itself runs on, which keeps the PHP version and MySQL driver the site works with. Some PHP builds on the host
+    // have a broken PDO driver, so set this only to a binary the site is known to work on; `deploy --status` shows
+    // which one is used.
+    'php' => env('DEPLOY_PHP'),
 
     // composer.phar to run `install --no-dev` with when composer.json or composer.lock changed (composer is not in
     // PATH on bigcats).

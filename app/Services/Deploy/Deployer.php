@@ -101,6 +101,7 @@ class Deployer
             'composer_install' => false,
             'new_migrations' => [],
             'warnings' => [],
+            'php' => $this->php(),
         ];
 
         $isAncestor = $head === $target || $this->gitStatus(['merge-base', '--is-ancestor', $head, $target]) === 0;
@@ -400,8 +401,8 @@ class Deployer
     }
 
     /**
-     * The PHP CLI for composer and artisan: config deploy.php when that file can run (on bigcats the ea-php83 binary;
-     * the host's default php has a broken PDO driver), otherwise the CLI binary of the running PHP.
+     * The PHP CLI for composer and artisan: config deploy.php when that file can run, otherwise the CLI binary of the
+     * PHP this code runs on (for the MCP tool, the site's own PHP).
      */
     public static function phpBinary(): string
     {

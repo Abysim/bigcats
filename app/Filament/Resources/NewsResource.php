@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\NewsResource\Pages;
+use App\Helpers\SourceLink;
 use App\Models\News;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -72,6 +73,8 @@ class NewsResource extends Resource
                             ->maxLength(255)
                             ->default(null),
                         TextInput::make('source_url')
+                            ->url()
+                            ->rule('url:http,https')
                             ->maxLength(1024)
                             ->default(null)
                             ->columnSpan(3),
@@ -123,11 +126,7 @@ class NewsResource extends Resource
                     ->wrap()
                     ->searchable(),
                 TextColumn::make('source_name')
-                    ->formatStateUsing(fn (string $state, News $record): HtmlString => new HtmlString(
-                        $record->source_url
-                            ? "<a title=\"$record->source_url\" href=\"$record->source_url\" target=\"_blank\">$state</a>"
-                            : $state
-                    ))
+                    ->formatStateUsing(fn (string $state, News $record): HtmlString => SourceLink::format($state, $record->source_url))
                     ->searchable()
                     ->label('Source'),
                 TextColumn::make('tags')

@@ -3,6 +3,7 @@
 namespace App\Filament\App\Resources;
 
 use App\Filament\App\Resources\NewsResource\Pages;
+use App\Helpers\SourceLink;
 use App\Models\News;
 use Filament\Infolists;
 use Filament\Infolists\Components\Section;
@@ -96,11 +97,7 @@ class NewsResource extends Resource
                                 ->inlineLabel(),
                             Infolists\Components\Split::make([]),
                             Infolists\Components\TextEntry::make('source_name')
-                                ->formatStateUsing(fn (string $state, News $record): HtmlString => new HtmlString(
-                                    $record->source_url
-                                        ? "<a rel=\"nofollow\" title=\"$record->source_url\" href=\"$record->source_url\" target=\"_blank\">$state</a>"
-                                        : $state
-                                ))
+                                ->formatStateUsing(fn (string $state, News $record): HtmlString => SourceLink::format($state, $record->source_url))
                                 ->grow(false)
                                 ->label('Джерело:')
                                 ->inlineLabel(),
@@ -125,7 +122,7 @@ class NewsResource extends Resource
                                 ->formatStateUsing(function (News $record): HtmlString {
                                     $tagLinks = [];
                                     foreach ($record->tags as $tag) {
-                                        $tagLinks[] = "<a rel=\"tag\" href=\"" . TagResource::getUrl('view', ['slug' => $tag->slug]) . "\">$tag->name</a>";
+                                        $tagLinks[] = '<a rel="tag" href="' . e(TagResource::getUrl('view', ['slug' => $tag->slug])) . '">' . e($tag->name) . '</a>';
                                     }
                                     return new HtmlString(implode(', ', $tagLinks));
                                 }),

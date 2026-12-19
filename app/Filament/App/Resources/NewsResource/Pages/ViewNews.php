@@ -36,7 +36,7 @@ class ViewNews extends ViewRecord
 
         $os = '';
         if (!empty($this->record->source_url)) {
-            $os = '<meta name="original-source" content="' . $this->record->source_url . '" />';
+            $os = '<meta name="original-source" content="' . e($this->record->source_url) . '" />';
         }
         FilamentView::registerRenderHook(PanelsRenderHook::HEAD_START, fn(): string => seo($this->record) . $os);
     }
