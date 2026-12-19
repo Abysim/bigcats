@@ -35,8 +35,14 @@ class VideoEmbedSrcSanitizer implements AttributeSanitizerInterface
 
     public function sanitizeAttribute(string $element, string $attribute, string $value, HtmlSanitizerConfig $config): ?string
     {
+        // Browsers read "\" as "/" in http(s) URLs but parse_url() does not, so
+        // "https://evil.com\@www.youtube.com/" would pass the host check and load evil.com.
+        if (str_contains($value, '\\')) {
+            return null;
+        }
+
         $url = parse_url($value);
-        if (! is_array($url) || ! isset($url['scheme'], $url['host'])) {
+        if (! is_array($url) || ! isset($url['scheme'], $url['host']) || isset($url['user']) || isset($url['pass'])) {
             return null;
         }
 
