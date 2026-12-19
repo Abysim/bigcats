@@ -15,7 +15,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 #[IsDestructive]
 class AdminSaveTool extends SiteTool
 {
-    protected string $name = 'admin_save';
+    protected string $name = 'site_admin_save';
 
     protected string $description = 'Saves a record as the admin panel\'s Create page (no id) or Edit page (with id) does, with the form\'s fields and rules, and the table\'s Published / Original toggles (an edit with only is_published or is_original). On edit only the fields given change. Fields: news: date (Y-m-d), title, content (HTML), image, image_caption, source_name, source_url, tags (tag ids, replaces the list), is_original, slug, is_published. article: priority, title, image, image_caption, resume, content (HTML), parent_id, slug, is_published. photo: name, author_name, flickr_link, thumbnail_url, thumbnail_width, thumbnail_height, tags, is_published. tag: slug, name, parent_id, type_id. tag_type: name. On create an empty slug is made from the title, as the form does; image is the path of a file already on the public disk (e.g. news/abc.jpg): there is no upload here. Creating news rebuilds the sitemap, as in the admin. Acts right away, as the Save button: use it when the user asks.';
 

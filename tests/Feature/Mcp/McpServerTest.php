@@ -61,13 +61,13 @@ class McpServerTest extends TestCase
 
         $tools = collect($this->rpc('tools/list')->assertOk()->json('result.tools'))->keyBy('name');
         $this->assertEqualsCanonicalizing(
-            ['admin_list', 'admin_get', 'admin_save', 'admin_delete', 'logs', 'artisan', 'deploy'],
+            ['site_admin_list', 'site_admin_get', 'site_admin_save', 'site_admin_delete', 'logs', 'artisan', 'deploy'],
             $tools->keys()->all()
         );
-        $this->assertTrue($tools['admin_list']['annotations']['readOnlyHint']);
-        $this->assertTrue($tools['admin_get']['annotations']['readOnlyHint']);
+        $this->assertTrue($tools['site_admin_list']['annotations']['readOnlyHint']);
+        $this->assertTrue($tools['site_admin_get']['annotations']['readOnlyHint']);
         $this->assertTrue($tools['logs']['annotations']['readOnlyHint']);
-        foreach (['admin_save', 'admin_delete', 'artisan', 'deploy'] as $name) {
+        foreach (['site_admin_save', 'site_admin_delete', 'artisan', 'deploy'] as $name) {
             $this->assertTrue($tools[$name]['annotations']['destructiveHint'], $name);
         }
     }

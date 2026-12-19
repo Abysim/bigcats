@@ -23,9 +23,10 @@ class SiteServer extends Server
         Tools for the Big Cats public site (repository github.com/Abysim/bigcats). They do what the owner does by hand
         in the admin panel (/admin) and over SSH. Do what the user asks for, when they ask.
 
-        The admin panel: admin_list and admin_get read the news, articles, photos, tags and tag types as the panel's
-        tables and Edit pages show them; admin_save is the Create and Edit pages' Save and the tables' Published and
-        Original toggles; admin_delete is the Delete action. They act right away, as the buttons do.
+        The admin panel: site_admin_list and site_admin_get read the news, articles, photos, tags and tag types as the
+        panel's tables and Edit pages show them; site_admin_save is the Create and Edit pages' Save and the tables'
+        Published and Original toggles; site_admin_delete is the Delete action. They act right away, as the buttons do.
+        Through the gateway's one connector, deploy, logs and artisan are shared with the API: they take project site.
 
         What is done over SSH by hand: logs (read the log files), artisan (sitemap:generate and the cache commands,
         in the background; read their output later), and deploy, which updates the server from the master branch on

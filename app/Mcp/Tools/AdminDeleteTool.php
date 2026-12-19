@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 #[IsDestructive]
 class AdminDeleteTool extends SiteTool
 {
-    protected string $name = 'admin_delete';
+    protected string $name = 'site_admin_delete';
 
     protected string $description = 'The admin panel\'s Delete action (the tables\' bulk "Delete selected"): deletes the records with these ids, each with its own delete(), as the panel does. It cannot be undone. Acts right away: use it when the user asks.';
 

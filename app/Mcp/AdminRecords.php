@@ -42,7 +42,7 @@ class AdminRecords
         'tag_type' => ['sort' => ['id', 'asc'], 'search' => ['name']],
     ];
 
-    /** The table's columns, shown by admin_list. */
+    /** The table's columns, shown by site_admin_list. */
     private const COLUMNS = [
         'news' => ['id', 'date', 'title', 'source_name', 'image', 'is_original', 'is_published'],
         'article' => ['id', 'priority', 'title', 'parent_id', 'slug', 'image', 'is_published'],
