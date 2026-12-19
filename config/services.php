@@ -28,6 +28,11 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
+    'mcp' => [
+        // Bearer token for /mcp, sent by the MCP gateway on bot.abysim.com (which does the claude.ai OAuth).
+        'token' => env('MCP_API_TOKEN'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

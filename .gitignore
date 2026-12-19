@@ -3,7 +3,6 @@
 /public/build
 /public/hot
 /public/storage
-/public_html/build
 /public_html/hot
 /public_html/storage
 /storage/*.key
@@ -34,3 +33,10 @@ yarn-error.log
 /storage/app/
 /storage/framework/
 /public_html/sitemap.xml
+
+# Published by `php artisan filament:assets` (composer's post-autoload-dump runs filament:upgrade), so composer install
+# regenerates them on the server; a tracked copy would differ after an install and block the next deploy.
+/public_html/css/filament/
+/public_html/js/filament/
+/public_html/css/awcodes/
+/public_html/js/awcodes/

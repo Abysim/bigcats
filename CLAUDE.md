@@ -31,6 +31,11 @@ Public-facing Laravel 11 website for big cats content. Hosted on the same server
 - **Composer**: `ssh bigcats "/opt/cpanel/ea-php83/root/usr/bin/php /opt/cpanel/ea-wappspector/composer.phar <command>"`
 - **Server path**: `~` (home directory `/home/bigcatso/`) — do NOT use `~/bigcats`, it does not exist
 
+## MCP server
+- `/mcp` (`routes/ai.php`, `App\Mcp\Servers\SiteServer`, tools in `App\Mcp\Tools`) — laravel/mcp behind `throttle:120,1` and `api.token:mcp` (bearer `MCP_API_TOKEN`). Claude can't connect here directly (the host firewall drops claude.ai's OAuth requests): the connector is `https://bot.abysim.com/mcp-site`, the gateway in the telegram-bot repo (`mcp-gateway/`), which does the OAuth and forwards each call here with the token. The gateway's upstream must be exactly `APP_URL` + `/mcp` over https: `HttpRedirectMiddleware` answers any other host with a 301.
+- Tools: `admin_list`, `admin_get`, `admin_save`, `admin_delete` (the Filament admin resources' lists, Edit pages, Create/Edit save, table toggles and Delete, through `App\Mcp\AdminRecords`, which holds the forms' fields and rules: change it with the resources), `logs`, `artisan` (sitemap:generate and cache commands, in the background, output in `storage/app/mcp-artisan/`), `deploy`. Writes log a `mcp <tool>:` line in the Laravel log. Log lines and command output go through `App\Mcp\Secrets::scrub()` and come back in `untrusted_*` fields.
+- Revoke access: change `MCP_API_TOKEN` here and in the gateway's `~/web/bot.abysim.com/private/mcp_config.php`, then `config:cache`.
+
 ## Testing
 - **Run tests locally**: `p vendor/bin/phpunit --no-coverage`
 
@@ -40,7 +45,12 @@ Public-facing Laravel 11 website for big cats content. Hosted on the same server
 - **`.env.example`** — template only
 
 ## Deployment
-- **Deployment method**: IDE auto-syncs on file save (SFTP). Files created/modified by Claude do NOT auto-sync — manually `scp` them: `scp <file> bigcats:~/<relative-path>`
+- **Server-side deploy from GitHub** (`php artisan deploy`, MCP tool `deploy`, `App\Services\Deploy\Deployer`, config `config/deploy.php`, a port of the API project's): the server fetches `master` from the public repo itself (the host firewall bans clients that call it often, so no GitHub Action pushes), fast-forwards the checkout in `~`, runs `composer install --no-dev` only when composer.json/lock changed, `migrate --force` only with `--migrate`, then `config:cache`. It never touches untracked/ignored files (.env, storage/, vendor/, Filament's published assets). A tracked file that differs from master on the server (IDE upload of unmerged work, hand edit) blocks the deploy; one that already holds master's content is fine. `--status` / `--dry-run` change nothing. Log: `storage/app/deploy/deploy.log`, last result `storage/app/deploy/last.json`, MCP run logs `storage/app/deploy/runs/`. No schedule in code.
+  - **`public_html/build` is tracked**: nothing is built on the server. After changing CSS, JS, Tailwind config or Blade views, run `npm run build` and commit `public_html/build` with the change. The deploy's status warns when the commits change build sources but not the build; `BuildManifestTest` checks the committed manifest.
+  - **Filament's published assets** (`public_html/css|js/filament`, `public_html/css|js/awcodes`) are not tracked: `composer install` regenerates them (`filament:upgrade`), so a tracked copy would differ after every install and block deploys.
+  - `public_html/.htaccess` is tracked; if cPanel rewrites it, the deploy refuses until master has the server's copy: commit that copy, never restore the file from git.
+  - `~` (the home dir) is the git checkout; `~/api` inside it is the API's own checkout and stays untracked here.
+- **Deployment method (old)**: IDE auto-syncs on file save (SFTP). Files created/modified by Claude do NOT auto-sync — manually `scp` them: `scp <file> bigcats:~/<relative-path>`. An upload of something that is not on master blocks the next server-side deploy until it is merged or removed.
 - **BEFORE deploying via scp**: always verify the target path exists on the server first (`ssh bigcats "ls <path>"`). NEVER create directories or upload blindly
 - **After deploying new CSS/JS**: run `npm run build` locally first, then upload built assets from `public_html/build/`
 - **After `scp`, ALWAYS verify** files landed correctly: `ssh bigcats "ls <path>"` or compare with `diff`. Especially for `public_html/build/` assets — compare `manifest.json` between local and production
