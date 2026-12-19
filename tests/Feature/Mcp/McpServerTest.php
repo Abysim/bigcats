@@ -97,6 +97,9 @@ class McpServerTest extends TestCase
     {
         SiteServer::tool(ArtisanTool::class, ['command' => 'migrate'])->assertHasErrors();
         SiteServer::tool(ArtisanTool::class, ['command' => 'tokens:manage'])->assertHasErrors();
+        SiteServer::tool(ArtisanTool::class, ['command' => 'config:cache', 'args' => '--env=testing'])->assertHasErrors();
+        SiteServer::tool(ArtisanTool::class, ['command' => 'config:cache', 'args' => '--env testing'])->assertHasErrors();
+        SiteServer::tool(ArtisanTool::class, ['command' => 'sitemap:generate', 'args' => '1766000000 --env'])->assertHasErrors();
         SiteServer::tool(ArtisanTool::class, ['output' => '../../.env'])->assertHasErrors();
         SiteServer::tool(ArtisanTool::class, ['output' => '20261219-100000-abcdef'])->assertHasErrors(['no run 20261219-100000-abcdef']);
 

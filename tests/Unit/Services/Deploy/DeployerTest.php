@@ -73,7 +73,7 @@ class DeployerTest extends TestCase
         $this->assertSame("SECRET=1\n", file_get_contents("$this->server/.env"));
         $this->assertSame("keep\n", file_get_contents("$this->server/storage/data.txt"));
         $this->assertFileExists("$this->server/notes.txt");
-        $this->assertSame("config:cache\n", file_get_contents("$this->server/artisan.calls"));
+        $this->assertSame("filament:assets\nconfig:cache\n", file_get_contents("$this->server/artisan.calls"));
         $this->assertFileDoesNotExist("$this->server/composer.calls");
         $this->assertStringContainsString('feat: v2', $summary['commits'][0]);
         $this->assertSame('deployed', $this->deployer()->last()['result']);
@@ -93,7 +93,7 @@ class DeployerTest extends TestCase
         $this->assertSame(['2026_12_13_000000_add_x'], $summary['new_migrations']);
         $this->assertStringStartsWith('install --no-dev', file_get_contents("$this->server/composer.calls"));
         // Migrations only run when asked.
-        $this->assertSame("config:cache\n", file_get_contents("$this->server/artisan.calls"));
+        $this->assertSame("filament:assets\nconfig:cache\n", file_get_contents("$this->server/artisan.calls"));
     }
 
     public function test_migrate_when_asked(): void
@@ -103,7 +103,7 @@ class DeployerTest extends TestCase
 
         $this->deployer()->deploy(false, true);
 
-        $this->assertSame("migrate --force\nconfig:cache\n", file_get_contents("$this->server/artisan.calls"));
+        $this->assertSame("migrate --force\nfilament:assets\nconfig:cache\n", file_get_contents("$this->server/artisan.calls"));
     }
 
     public function test_a_server_edit_that_differs_from_master_blocks_the_deploy(): void
@@ -359,6 +359,17 @@ class DeployerTest extends TestCase
         $this->commit('feat: v3');
         file_put_contents("$this->server/app.php", "hand edit\n");
         $this->artisan('deploy')->assertExitCode(1);
+    }
+
+    public function test_the_configured_php_is_used_only_when_it_exists(): void
+    {
+        config(['deploy.php' => "$this->tmp/no-such-php"]);
+        $this->assertSame(PHP_BINARY, Deployer::phpBinary());
+
+        file_put_contents("$this->tmp/php", "#!/bin/sh\n");
+        chmod("$this->tmp/php", 0755);
+        config(['deploy.php' => "$this->tmp/php"]);
+        $this->assertSame("$this->tmp/php", Deployer::phpBinary());
     }
 
     public function test_frontend_changes_without_a_new_build_are_a_warning(): void

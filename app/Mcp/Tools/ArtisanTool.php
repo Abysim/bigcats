@@ -24,7 +24,9 @@ class ArtisanTool extends SiteTool
     {
         $v = Validator::validate($this->input($request), [
             'command' => ['required_without_all:output,stop', Rule::in(self::COMMANDS)],
-            'args' => 'string|max:500',
+            // Not --env: it makes artisan load another .env (config:cache --env=testing would cache the testing setup
+            // and take the site down).
+            'args' => ['string', 'max:500', 'not_regex:/(^|\s)--env(=|\s|$)/'],
             'output' => ['string', 'regex:/^\d{8}-\d{6}-[a-f0-9]{6}$/D'],
             'stop' => ['string', 'regex:/^\d{8}-\d{6}-[a-f0-9]{6}$/D'],
         ]);
@@ -91,7 +93,7 @@ class ArtisanTool extends SiteTool
     {
         return [
             'command' => $schema->string()->enum(self::COMMANDS),
-            'args' => $schema->string()->max(500)->description('Arguments and options as typed after the command.'),
+            'args' => $schema->string()->max(500)->description('Arguments and options as typed after the command (not --env).'),
             'output' => $schema->string()->description('A run id from an earlier call: returns its output.'),
             'stop' => $schema->string()->description('A run id from an earlier call: ends that run.'),
         ];

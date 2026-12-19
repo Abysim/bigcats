@@ -8,7 +8,8 @@ use Symfony\Component\Process\Process;
 
 /**
  * Updates the server's checkout to the deploy branch of the public GitHub repository: fetch, fast-forward, then
- * `composer install --no-dev` when composer.json/composer.lock changed, optional migrations, and config:cache.
+ * `composer install --no-dev` when composer.json/composer.lock changed, optional migrations, filament:assets and
+ * config:cache.
  *
  * It touches only files git tracks. Untracked and ignored files (.env, storage/, vendor/, bootstrap/cache) are never
  * read or written, except an untracked file at a path the update adds, which must already hold the same content.
@@ -224,6 +225,10 @@ class Deployer
                 } elseif ($plan['new_migrations']) {
                     $this->say('New migrations were not run: ' . implode(', ', $plan['new_migrations']) . '.');
                 }
+                // Filament's published CSS and JS are not tracked (composer install's filament:upgrade writes them):
+                // republish them every time, so a deploy also puts back copies an IDE sync deleted.
+                $step = 'filament:assets';
+                $this->run([$this->php(), "$this->root/artisan", 'filament:assets'], 300);
                 // Also needed after composer install: its filament:upgrade script clears the config cache.
                 $step = 'config:cache';
                 $this->run([$this->php(), "$this->root/artisan", 'config:cache'], 300);
@@ -394,11 +399,19 @@ class Deployer
         return self::phpBinary();
     }
 
-    /** The PHP CLI for composer and artisan: config deploy.php, or the CLI binary of the running PHP. */
+    /**
+     * The PHP CLI for composer and artisan: config deploy.php when that file can run (on bigcats the ea-php83 binary;
+     * the host's default php has a broken PDO driver), otherwise the CLI binary of the running PHP.
+     */
     public static function phpBinary(): string
     {
+        $configured = config('deploy.php');
+        if (is_string($configured) && $configured !== '' && is_executable($configured)) {
+            return $configured;
+        }
+
         // A web request's PHP_BINARY is the server's PHP; the CLI binary sits next to it.
-        return config('deploy.php') ?: (PHP_SAPI === 'cli' ? PHP_BINARY : PHP_BINDIR . '/php');
+        return PHP_SAPI === 'cli' ? PHP_BINARY : PHP_BINDIR . '/php';
     }
 
     private function composer(): string

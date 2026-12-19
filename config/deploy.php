@@ -11,10 +11,9 @@ return [
 
     'git' => env('DEPLOY_GIT', 'git'),
 
-    // PHP CLI for composer and artisan. Empty means the one next to the running PHP. On bigcats the default `php` in
-    // PATH (/opt/alt/php83) has a broken PDO driver, so set this to /opt/cpanel/ea-php83/root/usr/bin/php there if
-    // the web server's PHP is not that one.
-    'php' => env('DEPLOY_PHP'),
+    // PHP CLI for composer and artisan, used when it exists (else the CLI next to the running PHP, as locally). On
+    // bigcats the default `php` in PATH (/opt/alt/php83) has a broken PDO driver: always use ea-php83 there.
+    'php' => env('DEPLOY_PHP', '/opt/cpanel/ea-php83/root/usr/bin/php'),
 
     // composer.phar to run `install --no-dev` with when composer.json or composer.lock changed (composer is not in
     // PATH on bigcats).
