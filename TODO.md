@@ -26,6 +26,7 @@ Solo task list for the BigCats project. Newest items at the top of each section.
 ## Done
 <!-- Completed items, most recent first. Trim periodically. -->
 
+- Upgraded to Laravel 12 (12.77) and laravel/mcp 1.4 to close the composer audit advisories (36 -> 0); Filament 3.3, Livewire and the built assets unchanged; smoke tests for the public pages, admin and sitemap
 - Published 6 remaining big cat species articles with CC photos, captions, and summaries: snow leopard, puma, ocelot, serval, caracal, clouded leopard
   - Sourced CC-licensed Flickr photos (landscape, full-body, adult, natural settings, no man-made objects) — mostly Tambako The Jaguar; puma uses wild trail-cam shots from Santa Monica Mountains NRA
   - Photos uploaded to API project prod (`~/api/storage/app/public/news/`), `media`/`filename` set on `news` rows (direct `_k` 2048px Flickr URLs)
