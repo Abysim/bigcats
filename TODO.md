@@ -26,6 +26,7 @@ Solo task list for the BigCats project. Newest items at the top of each section.
 ## Done
 <!-- Completed items, most recent first. Trim periodically. -->
 
+- **SEO:** two `<title>` tags on every public page (Ahrefs audit 16.12: "Multiple title tags") — the SEO package's title at `HEAD_START` plus Filament's own ("Перегляд …", "Головна" on articles). Forked Filament's base layout to print its title only when the SEO tags have none; `PageTitleTest` checks one title per page, `FilamentLayoutOverrideTest` keeps the fork in step with the vendor file
 - Published 6 remaining big cat species articles with CC photos, captions, and summaries: snow leopard, puma, ocelot, serval, caracal, clouded leopard
   - Sourced CC-licensed Flickr photos (landscape, full-body, adult, natural settings, no man-made objects) — mostly Tambako The Jaguar; puma uses wild trail-cam shots from Santa Monica Mountains NRA
   - Photos uploaded to API project prod (`~/api/storage/app/public/news/`), `media`/`filename` set on `news` rows (direct `_k` 2048px Flickr URLs)
