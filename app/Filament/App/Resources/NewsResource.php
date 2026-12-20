@@ -122,7 +122,7 @@ class NewsResource extends Resource
                                 ->formatStateUsing(function (News $record): HtmlString {
                                     $tagLinks = [];
                                     foreach ($record->tags as $tag) {
-                                        $tagLinks[] = "<a rel=\"tag\" href=\"" . TagResource::getUrl('view', ['slug' => $tag->slug]) . "\">$tag->name</a>";
+                                        $tagLinks[] = '<a rel="tag" href="' . e(TagResource::getUrl('view', ['slug' => $tag->slug])) . '">' . e($tag->name) . '</a>';
                                     }
                                     return new HtmlString(implode(', ', $tagLinks));
                                 }),
