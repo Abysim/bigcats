@@ -57,7 +57,9 @@ class McpServerTest extends TestCase
     public function test_the_token_gets_the_server_and_its_tools(): void
     {
         $this->rpc('initialize', ['protocolVersion' => '2025-06-18', 'capabilities' => (object) [], 'clientInfo' => ['name' => 't', 'version' => '1']])
-            ->assertOk()->assertJsonPath('result.serverInfo.name', 'Big Cats site');
+            ->assertOk()->assertJsonPath('result.serverInfo.name', 'Big Cats site')
+            ->assertJsonPath('result.protocolVersion', '2025-06-18')
+            ->assertJsonPath('result.instructions', fn ($text) => str_contains((string) $text, 'site_admin_list'));
 
         $tools = collect($this->rpc('tools/list')->assertOk()->json('result.tools'))->keyBy('name');
         $this->assertEqualsCanonicalizing(
@@ -70,6 +72,36 @@ class McpServerTest extends TestCase
         foreach (['site_admin_save', 'site_admin_delete', 'artisan', 'deploy'] as $name) {
             $this->assertTrue($tools[$name]['annotations']['destructiveHint'], $name);
         }
+    }
+
+    /**
+     * The gateway asks tools/list and forwards tools/call without an initialize of its own, passing on only
+     * the client's MCP-Protocol-Version header. laravel/mcp 1.x treats such requests as legacy ones.
+     */
+    public function test_gateway_style_requests_work_without_a_handshake(): void
+    {
+        $headers = [
+            'Accept' => 'application/json, text/event-stream',
+            'Authorization' => 'Bearer secret-mcp-token',
+            'MCP-Protocol-Version' => '2025-06-18',
+        ];
+
+        $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 'gw', 'method' => 'tools/list', 'params' => (object) []], $headers)
+            ->assertOk()->assertJsonPath('result.tools.0.name', fn ($name) => is_string($name));
+
+        $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'logs', 'arguments' => (object) []]], $headers)
+            ->assertOk()->assertJsonMissingPath('error')->assertJsonPath('result.isError', false);
+    }
+
+    public function test_the_2026_07_28_protocol_needs_matching_headers(): void
+    {
+        $meta = ['io.modelcontextprotocol/protocolVersion' => '2026-07-28', 'io.modelcontextprotocol/clientCapabilities' => (object) []];
+        $body = ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => ['_meta' => $meta]];
+        $headers = ['Accept' => 'application/json, text/event-stream', 'Authorization' => 'Bearer secret-mcp-token'];
+
+        $this->postJson('/mcp', $body, $headers)->assertStatus(400);
+        $this->postJson('/mcp', $body, $headers + ['MCP-Protocol-Version' => '2026-07-28', 'Mcp-Method' => 'tools/list'])
+            ->assertOk()->assertJsonPath('result.tools.0.name', fn ($name) => is_string($name));
     }
 
     public function test_logs_list_read_grep_and_scrub_secrets(): void

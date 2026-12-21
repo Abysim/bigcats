@@ -1,4 +1,4 @@
-# Project: BigCats (Laravel 11 — Public Website)
+# Project: BigCats (Laravel 12 — Public Website)
 
 ## CRITICAL: Production Safety
 - **This is a live public website visited by many users. There is no staging environment.**
@@ -7,10 +7,10 @@
 - **NEVER use destructive git commands** (`git checkout <file>`, `git restore`, `git reset --hard`, `git stash`) — these destroy uncommitted changes. Use surgical edits to revert specific changes.
 
 ## Overview
-Public-facing Laravel 11 website for big cats content. Hosted on the same server as the `../api` project (separate databases, shared hosting).
+Public-facing Laravel 12 website for big cats content. Hosted on the same server as the `../api` project (separate databases, shared hosting).
 
 ## Tech Stack
-- **Framework**: Laravel 11
+- **Framework**: Laravel 12
 - **Language**: PHP 8.4 (both local and production)
 - **`p`** = `/usr/local/bin/p` (PHP 8.4 binary, NOT an alias). **ALWAYS use `p` locally, NEVER `php`** — system `php` is 7.2 and will break Laravel. Other projects depend on system PHP staying at 7.2
 - **`c`** = `/usr/local/bin/c` (Composer binary)
@@ -32,7 +32,7 @@ Public-facing Laravel 11 website for big cats content. Hosted on the same server
 - **Server path**: `~` (home directory `/home/bigcatso/`) — do NOT use `~/bigcats`, it does not exist
 
 ## MCP server
-- `/mcp` (`routes/ai.php`, `App\Mcp\Servers\SiteServer`, tools in `App\Mcp\Tools`) — laravel/mcp behind `throttle:120,1` and `api.token:mcp` (bearer `MCP_API_TOKEN`). Claude can't connect here directly (the host firewall drops claude.ai's OAuth requests): the connector is the same as the API's, `https://bot.abysim.com/mcp`: the gateway in the telegram-bot repo (`mcp-gateway/`, `servers.php`) does the OAuth, lists the API's and the site's tools together and forwards the site's calls here with the token. The site's own tools are named `site_*` so the gateway routes them by name; `deploy`, `logs` and `artisan` share their names with the API's, and the gateway lists each once with a required `project` argument (`api` or `site`) that it routes by and strips, so keep their arguments compatible with the API's. The gateway's upstream must be exactly `APP_URL` + `/mcp` over https: `HttpRedirectMiddleware` answers any other host with a 301.
+- `/mcp` (`routes/ai.php`, `App\Mcp\Servers\SiteServer`, tools in `App\Mcp\Tools`) — laravel/mcp behind `throttle:120,1` and `api.token:mcp` (bearer `MCP_API_TOKEN`). Claude can't connect here directly (the host firewall drops claude.ai's OAuth requests): the connector is the same as the API's, `https://bot.abysim.com/mcp`: the gateway in the telegram-bot repo (`mcp-gateway/`, `servers.php`) does the OAuth, lists the API's and the site's tools together and forwards the site's calls here with the token. The site's own tools are named `site_*` so the gateway routes them by name; `deploy`, `logs` and `artisan` share their names with the API's, and the gateway lists each once with a required `project` argument (`api` or `site`) that it routes by and strips, so keep their arguments compatible with the API's. The gateway's upstream must be exactly `APP_URL` + `/mcp` over https: `HttpRedirectMiddleware` answers any other host with a 301. laravel/mcp 1.x handles every request on its own (no sessions): the gateway's requests carry no `io.modelcontextprotocol/*` `_meta`, so they count as legacy (protocol 2025-03-26 to 2025-11-25) and need no `Mcp-*` headers; a 2026-07-28 request must send `MCP-Protocol-Version`, `Mcp-Method` (and `Mcp-Name` for tools/call) matching its body, or gets 400.
 - Tools: `site_admin_list`, `site_admin_get`, `site_admin_save`, `site_admin_delete` (the Filament admin resources' lists, Edit pages, Create/Edit save, table toggles and Delete, through `App\Mcp\AdminRecords`, which holds the forms' fields and rules: change it with the resources), `logs`, `artisan` (sitemap:generate and cache commands, in the background, output in `storage/app/mcp-artisan/`; `--env` is refused). `site_admin_save` cleans news and article content with `Str::sanitizeHtml()` (the `HtmlSanitizerInterface` binding) and takes only http(s) for `source_url`; the news source link renders through `App\Helpers\SourceLink`, which escapes it., `deploy`. Writes log a `mcp <tool>:` line in the Laravel log. Log lines and command output go through `App\Mcp\Secrets::scrub()` and come back in `untrusted_*` fields.
 - Revoke access: change `MCP_API_TOKEN` here and in the gateway's `~/web/bot.abysim.com/private/mcp_config.php`, then `config:cache`.
 
