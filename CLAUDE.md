@@ -39,11 +39,14 @@ Public-facing Laravel 12 website for big cats content. Hosted on the same server
 ## Testing
 - **Run tests locally**: `p vendor/bin/phpunit --no-coverage`
 - **MariaDB must be running** — `bigcats start` before running tests (MariaDB is disabled on boot)
+- **Test settings**: `phpunit.xml` pins a placeholder `APP_KEY` (all zeros) and the `bigcats_test` database; the rest comes from `.env.testing`. Where that file is missing, `tests/bootstrap.php` creates it from `.env.testing.example` on the first run — put the user and password of the local test database in it. The tests refuse to run on any other database (`Tests\TestCase`), because they empty the one they run on.
 
 ## Environment Files
 - **`.env`** — local development config (XAMPP). **NEVER deploy this to production.**
 - **`.env.production`** — production config. When deploying, this file is deployed as `.env` on the server.
-- **`.env.example`** — template only
+- **`.env.testing`** — local test settings, created from `.env.testing.example` when missing.
+- **`.env.example`**, **`.env.testing.example`** — templates only (`.gitignore` excludes every other new env file)
+- **NEVER commit a real key, token or password**, and never copy a value from `.env` or `.env.production` into a tracked file: the repository is public, and so is its whole history. `phpunit.xml` and the env templates hold placeholders only (`tests/Unit/TestSettingsTest.php` checks it).
 
 ## Deployment
 - **Server-side deploy from GitHub** (`php artisan deploy`, MCP tool `deploy`, `App\Services\Deploy\Deployer`, config `config/deploy.php`, a port of the API project's): the server fetches `master` from the public repo itself (the host firewall bans clients that call it often, so no GitHub Action pushes), fast-forwards the checkout in `~`, runs `composer install --no-dev` only when composer.json/lock changed, `migrate --force` only with `--migrate`, then `filament:assets` and `config:cache`. It runs them with `DEPLOY_PHP` when set, otherwise with the CLI next to the PHP the site runs on (some PHP builds on the host have a broken PDO driver, so `DEPLOY_PHP` must only name one the site works with); `deploy --status` shows the binary in `php`. It never touches untracked/ignored files (.env, storage/, vendor/, Filament's published assets). A tracked file that differs from master on the server (IDE upload of unmerged work, hand edit) blocks the deploy; one that already holds master's content is fine. `--status` / `--dry-run` change nothing. Log: `storage/app/deploy/deploy.log`, last result `storage/app/deploy/last.json`, MCP run logs `storage/app/deploy/runs/`. No schedule in code.
@@ -91,4 +94,4 @@ Public-facing Laravel 12 website for big cats content. Hosted on the same server
 - **Dev server caches `.env` in memory** — after changing `.env`, restart with `systemctl --user restart bigcats`. `artisan tinker` reads fresh values but the running server does not
 - **Filament `<x-filament-panels::page>` grid layout** — uses `auto-cols-fr`, so slot content and footer widgets render side by side, not stacked
 - **`addslashes()` is used for HTML `alt` attributes** across the codebase (7 sites) — technically wrong (`e()` is correct for HTML) but is the established pattern. If fixing, fix all 7 sites together.
-- **Test DB is separate** — `.env.testing` uses `bigcats_test` database (may be empty). Never convert a Page to ViewRecord if the page must handle missing records gracefully — ViewRecord requires a non-null record and its `mountCanAuthorizeAccess()` trait hook runs during mount lifecycle
+- **Test DB is separate** — the tests use the `bigcats_test` database (pinned in `phpunit.xml`; may be empty). Never convert a Page to ViewRecord if the page must handle missing records gracefully — ViewRecord requires a non-null record and its `mountCanAuthorizeAccess()` trait hook runs during mount lifecycle
