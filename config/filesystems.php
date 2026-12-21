@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // No GET and PUT /storage/{path} signed-URL routes for the private files: nothing uses them, and the PUT one
+            // writes files for anyone who can sign a URL with APP_KEY.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
