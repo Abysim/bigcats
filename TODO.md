@@ -9,7 +9,6 @@ Solo task list for the BigCats project. Newest items at the top of each section.
 <!-- Up next, in rough priority order -->
 
 - Audit **all** species articles (existing and new) and add informational images where useful — e.g. species population/range maps
-- Filter the news widget on root species article pages to show only news about that species
 - Add a gallery widget below the news widget on root species article pages
   - Fills the remaining right-column space
   - Shows pictures of that species
@@ -26,6 +25,7 @@ Solo task list for the BigCats project. Newest items at the top of each section.
 ## Done
 <!-- Completed items, most recent first. Trim periodically. -->
 
+- News widget on root species article pages shows only that species' news: tags matched by the article's slug = the species tag's slug, with its child tags (white lion under lion). Other pages keep all news
 - **SEO:** two `<title>` tags on every public page (Ahrefs audit 16.12: "Multiple title tags") — the SEO package's title at `HEAD_START` plus Filament's own ("Перегляд …", "Головна" on articles). Forked Filament's base layout to print its title only when the SEO tags have none; `PageTitleTest` checks one title per page, `FilamentLayoutOverrideTest` keeps the fork in step with the vendor file
 - Upgraded to Laravel 12 (12.77) and laravel/mcp 1.4 to close the composer audit advisories (36 -> 0); Filament 3.3, Livewire and the built assets unchanged; smoke tests for the public pages, admin and sitemap
 - Published 6 remaining big cat species articles with CC photos, captions, and summaries: snow leopard, puma, ocelot, serval, caracal, clouded leopard

@@ -11,6 +11,8 @@ class TagType extends Model
 {
     use HasFactory, HasBuilder;
 
+    public const SPECIES = 'species';
+
     /**
      * The attributes that are mass assignable.
      *

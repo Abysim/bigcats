@@ -9,12 +9,20 @@ use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
+use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Locked;
 
 class LatestNews extends BaseWidget
 {
     public ?string $header = 'Останні новини';
 
     public int $count = 10;
+
+    /** Only news with at least one of these tags; null shows all news. */
+    #[Locked]
+    public ?array $tagIds = null;
+
+    public ?string $emptyHeading = null;
 
     public array $grid = [
         'default' => 2,
@@ -32,11 +40,19 @@ class LatestNews extends BaseWidget
             ->query(
                 News::query()
                     ->where('is_published', true)
+                    ->when(
+                        $this->tagIds !== null,
+                        fn (Builder $query): Builder => $query->whereHas(
+                            'tags',
+                            fn (Builder $query): Builder => $query->whereIn('tags.id', $this->tagIds)
+                        )
+                    )
                     ->orderBy('date', 'desc')
                     ->orderBy('updated_at', 'desc')
                     ->limit($this->count)
             )
             ->heading($this->header)
+            ->emptyStateHeading($this->emptyHeading)
             ->columns([
                 Stack::make([
                     ImageColumn::make('image')

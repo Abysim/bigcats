@@ -17,6 +17,18 @@ class ViewArticle extends ViewRecord
 
     protected static string $resource = XArticleResource::class;
 
+    /** A species page shows only the news about that species. */
+    protected function getLatestNewsProperties(): array
+    {
+        $tagIds = $this->record->getSpeciesTagIds();
+
+        return $tagIds === null ? [] : [
+            'header' => 'Новини про цей вид',
+            'tagIds' => $tagIds,
+            'emptyHeading' => 'Новин про цей вид поки немає',
+        ];
+    }
+
     protected function getHeaderActions(): array
     {
         return [];
