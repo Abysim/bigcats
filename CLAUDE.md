@@ -84,6 +84,7 @@ Public-facing Laravel 12 website for big cats content. Hosted on the same server
 - **Document root**: `public_html/` (not Laravel default `public/`)
 - **`artisan serve` spawns a child PHP process** using `PhpExecutableFinder` which finds system `php` (7.2). The systemd service sets `Environment=PHP_BINARY=/usr/local/bin/p` to force 8.4
 - **Log timestamps are UTC**, server clock is CET (UTC+1)
+- **One `<title>` per page**: pages print their title through the SEO package (`seo()` at `PanelsRenderHook::HEAD_START`), and the forked Filament base layout (`resources/views/vendor/filament-panels/components/layout/base.blade.php`) prints Filament's `<title>` only when that hook output has none. After a Filament update `FilamentLayoutOverrideTest` fails if the vendor layout changed: copy it again and reapply the two marked changes.
 - **`filament()->getHomeUrl()`** resolves to the first navigation item's URL when `homeUrl` is not set on the panel — NOT `/`. The panel has `->homeUrl('/')` to fix this. Do not remove it.
 - **`Storage::url()` vs `Storage::disk('public')->url()`** — Default disk (`local`) returns relative paths `/storage/...` that always work. Public disk returns absolute URLs using `APP_URL`. Filament's `ImageEntry`/`ImageColumn` uses `disk('public')` internally. If images break in Filament but work in Blade templates using `Storage::url()`, check `APP_URL` in `.env`
 - **`APP_URL` must be `http://127.0.0.1:8000`** for local dev — Filament components depend on it for storage URLs
