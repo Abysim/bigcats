@@ -5,14 +5,14 @@ namespace Tests\Unit;
 use PHPUnit\Framework\TestCase;
 
 /**
- * phpunit.xml and the env template hold placeholders only. A real key, token or password must never be committed:
- * the repository is public, and so is everything in its history.
+ * The tracked test settings hold placeholders only. A real key, token or password must never be committed: the
+ * repository is public, and so is everything in its history.
  */
 class TestSettingsTest extends TestCase
 {
     private const PLACEHOLDER_KEY = 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 
-    private const SECRET_NAME = '/key|token|secret|password/i';
+    private const SECRET_NAME = '/key|token|secret|pass|pwd|credential/i';
 
     public function test_phpunit_pins_the_placeholder_key_and_the_test_database(): void
     {
