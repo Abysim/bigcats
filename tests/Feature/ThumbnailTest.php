@@ -118,8 +118,9 @@ class ThumbnailTest extends TestCase
         $this->putWithOrientation('articles/phone.jpg', imagecreatetruecolor(4160, 3120), 6);
         $limit = ini_get('memory_limit');
 
-        // The photo needs about 50 MB, its copy 5 MB more, and 12 MB are kept free.
-        ini_set('memory_limit', (string) (memory_get_usage() + 60 * 1024 * 1024));
+        // The open photo takes 61 MB. The limit leaves room for the test itself, so it must not be opened.
+        gc_mem_caches();
+        ini_set('memory_limit', (string) (memory_get_usage(true) + 60 * 1024 * 1024));
         try {
             $this->assertSame('articles/phone.jpg', Thumbnail::path('articles/phone.jpg'));
         } finally {
@@ -127,14 +128,9 @@ class ThumbnailTest extends TestCase
         }
         Exceptions::assertReported(fn (RuntimeException $e): bool => str_contains($e->getMessage(), 'not enough memory'));
 
-        // Enough memory the next day.
+        // The next day, with the tests' own limit (phpunit.xml).
         $this->travel(25)->hours();
-        ini_set('memory_limit', (string) (memory_get_usage() + 75 * 1024 * 1024));
-        try {
-            $this->assertStringStartsWith('thumbnails/', Thumbnail::path('articles/phone.jpg'));
-        } finally {
-            ini_set('memory_limit', $limit);
-        }
+        $this->assertStringStartsWith('thumbnails/', Thumbnail::path('articles/phone.jpg'));
     }
 
     public function test_an_attempt_is_marked_until_it_succeeds(): void

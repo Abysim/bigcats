@@ -26,9 +26,6 @@ class Thumbnail
 
     private const MAX_PIXELS = 13_000_000;
 
-    /** GD holds the whole picture in memory. */
-    private const BYTES_PER_PIXEL = 4;
-
     /** Left for the rest of the page. */
     private const SPARE_MEMORY = 12 * 1024 * 1024;
 
@@ -47,18 +44,17 @@ class Thumbnail
             return $target;
         }
 
-        // Marked before the attempt, so that a crash (memory, a time limit) can't come back on every visit; the next
-        // try is tomorrow. Visitors who come while the copy is being made get the original.
         $mark = "thumbnail-tried:$key";
-        if (!Cache::add($mark, true, now()->addDay())) {
-            return $path;
-        }
-
         try {
-            $made = self::make($disk, $source, $target);
+            // Marked before the attempt, so that a crash (memory, a time limit) can't come back on every visit. The mark
+            // stays for a day when there is no copy, also when the original is small enough. Visitors who come while
+            // the copy is being made get the original.
+            if (!Cache::add($mark, true, now()->addDay()) || !self::make($disk, $source, $target)) {
+                return $path;
+            }
             Cache::forget($mark);
 
-            return $made ? $target : $path;
+            return $target;
         } catch (Throwable $e) {
             report(new RuntimeException("No thumbnail for $path: {$e->getMessage()}", previous: $e));
 
@@ -84,12 +80,17 @@ class Thumbnail
         if ($width * $height > self::MAX_PIXELS) {
             throw new RuntimeException("$width x $height is too large");
         }
-        // The original and the copy are open together; a decoder other than JPEG's may hold the original twice.
-        self::checkMemory($width * $height * ($type === IMAGETYPE_JPEG ? 1 : 2) + $copyWidth * $copyHeight);
+        // The original and the copy are open together, and a PNG is decoded into a buffer of its own first.
+        self::checkMemory(
+            self::memoryFor($width, $height)
+            + self::memoryFor($copyWidth, $copyHeight)
+            + ($type === IMAGETYPE_PNG ? $width * $height * 4 : 0)
+        );
 
         $image = self::read($source, $type);
         $copy = imagecreatetruecolor($copyWidth, $copyHeight);
-        imagefill($copy, 0, 0, imagecolorallocate($copy, 255, 255, 255)); // JPEG has no transparency
+        // JPEG has no transparency. Not imagefill(), which needs as much memory again.
+        imagefilledrectangle($copy, 0, 0, $copyWidth, $copyHeight, imagecolorallocate($copy, 255, 255, 255));
         imagecopyresampled($copy, $image, 0, 0, 0, 0, $copyWidth, $copyHeight, $width, $height);
         unset($image); // the original's memory, before the turn needs more
         if ($angle) {
@@ -110,11 +111,18 @@ class Thumbnail
         return true;
     }
 
+    /** What PHP takes for an open image: 4 bytes a pixel, each row in whole 4 KB pages. */
+    private static function memoryFor(int $width, int $height): int
+    {
+        return $height * (int) ceil($width * 4 / 4096) * 4096;
+    }
+
     /** Running out of memory ends the request and can't be caught, so an image that may not fit isn't opened. */
-    private static function checkMemory(int $pixels): void
+    private static function checkMemory(int $bytes): void
     {
         $limit = ini_parse_quantity((string) ini_get('memory_limit'));
-        if ($limit > 0 && memory_get_usage() + $pixels * self::BYTES_PER_PIXEL + self::SPARE_MEMORY > $limit) {
+        gc_mem_caches(); // what earlier images gave back still counts towards the limit until then
+        if ($limit > 0 && memory_get_usage(true) + $bytes + self::SPARE_MEMORY > $limit) {
             throw new RuntimeException('not enough memory (memory_limit ' . ini_get('memory_limit') . ')');
         }
     }
