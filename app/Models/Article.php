@@ -108,6 +108,26 @@ class Article extends Model implements Sitemapable
     }
 
     /**
+     * The tags of the species this article is about: the species tag with the article's slug and the tags under it
+     * (white lion under lion). Null unless this is a root species article: a child of the frontpage with such a tag.
+     *
+     * @return int[]|null
+     */
+    public function getSpeciesTagIds(): ?array
+    {
+        if (!$this->parent?->isFrontpage()) {
+            return null;
+        }
+
+        return Tag::query()
+            ->where('slug', $this->slug)
+            ->whereHas('type', fn ($query) => $query->where('name', TagType::SPECIES))
+            ->first()
+            ?->getAllChildrenIds()
+            ->all();
+    }
+
+    /**
      * Set the parent relation on all loaded children in the given relation,
      * preventing N+1 when children call getUrl()/getAncestors().
      */

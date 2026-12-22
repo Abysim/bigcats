@@ -11,8 +11,15 @@ trait HasLatestNewsFooter
         return [
             LatestNews::make([
                 'count' => 6,
+                ...$this->getLatestNewsProperties(),
             ]),
         ];
+    }
+
+    /** Extra LatestNews properties, for a page that narrows the list. */
+    protected function getLatestNewsProperties(): array
+    {
+        return [];
     }
 
     public function getFooterWidgetsColumns(): int|array
