@@ -89,12 +89,13 @@ class News extends Model implements Feedable, Sitemapable
      */
     public function getSpeciesArticleIds(): array
     {
-        $tags = $this->tags()->with('type')->get();
-        for ($level = $tags; $level->isNotEmpty(); $tags = $tags->merge($level)) {
-            $level = Tag::query()
-                ->with('type')
-                ->whereKey($level->pluck('parent_id')->filter()->diff($tags->modelKeys()))
-                ->get();
+        $tags = $this->loadMissing('tags.type')->tags;
+        while (($parentIds = $tags->pluck('parent_id')->filter()->diff($tags->modelKeys()))->isNotEmpty()) {
+            $parents = Tag::query()->with('type')->whereKey($parentIds)->get();
+            if ($parents->isEmpty()) {
+                break; // a deleted parent
+            }
+            $tags = $tags->merge($parents);
         }
 
         $slugs = $tags->where('type.name', TagType::SPECIES)->pluck('slug');

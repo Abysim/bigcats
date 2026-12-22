@@ -61,6 +61,21 @@ class SpeciesArticlesTest extends TestCase
         $this->assertMatchesRegularExpression('#<a[^>]+href="/tiger"#', $html);
     }
 
+    public function test_the_picture_is_a_small_copy_loaded_when_needed(): void
+    {
+        $disk = Storage::fake('public');
+        $disk->put('articles/lion.jpg', '');
+        imagejpeg(imagecreatetruecolor(2048, 1365), $disk->path('articles/lion.jpg'));
+        $this->article('lion', $this->root, ['title' => 'Лев', 'image' => 'articles/lion.jpg']);
+
+        $html = $this->get($this->news($this->lion)->getUrl())->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('#<img[^>]*alt="Лев"[^>]*>#u', $html, $img));
+        $this->assertStringContainsString('/storage/thumbnails/', $img[0]);
+        $this->assertStringContainsString('loading="lazy"', $img[0]);
+        $this->assertStringNotContainsString('articles/lion.jpg', $html);
+    }
+
     public function test_a_child_tag_leads_to_the_species_above_it_once(): void
     {
         $lion = $this->article('lion', $this->root);

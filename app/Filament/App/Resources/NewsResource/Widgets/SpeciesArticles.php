@@ -2,6 +2,7 @@
 
 namespace App\Filament\App\Resources\NewsResource\Widgets;
 
+use App\Helpers\Thumbnail;
 use App\Models\Article;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\Layout\Stack;
@@ -22,8 +23,7 @@ class SpeciesArticles extends BaseWidget
 
     public function table(Table $table): Table
     {
-        // One species takes the whole width, more go in pairs where they fit, so a long list doesn't push the news far down.
-        $columns = min(2, max(1, count($this->articleIds)));
+        $count = count($this->articleIds);
 
         return $table
             ->query(
@@ -36,10 +36,12 @@ class SpeciesArticles extends BaseWidget
             ->columns([
                 Stack::make([
                     ImageColumn::make('image')
+                        ->getStateUsing(fn (Article $record): ?string => Thumbnail::path($record->image))
                         ->width('100%')
                         ->height('auto')
                         ->extraImgAttributes(fn (Article $record): array => [
                             'alt' => $record->title,
+                            'loading' => 'lazy',
                             // The pictures' proportions differ. Inline, so it doesn't need a class in the built CSS.
                             'style' => 'aspect-ratio: 3 / 2',
                         ]),
@@ -47,10 +49,10 @@ class SpeciesArticles extends BaseWidget
                 ]),
             ])
             ->contentGrid([
-                'default' => $columns,
+                'default' => $count > 1 ? 2 : 1,
                 'md' => 3, // under the news text, the size of the LatestNews pictures below
-                'lg' => 1, // the right column, too narrow for pairs until xl
-                'xl' => $columns,
+                'lg' => 1, // the right column, too narrow for pairs
+                'xl' => $count > 2 ? 2 : 1, // small pairs only for a list that would push the news far down
             ])
             ->paginated(false)
             ->recordUrl(fn (Article $record): string => $record->getUrl());
