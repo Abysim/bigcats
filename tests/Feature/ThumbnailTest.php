@@ -116,21 +116,31 @@ class ThumbnailTest extends TestCase
     {
         Exceptions::fake();
         $this->putWithOrientation('articles/phone.jpg', imagecreatetruecolor(4160, 3120), 6);
-        $limit = ini_get('memory_limit');
 
-        // The open photo takes 61 MB. The limit leaves room for the test itself, so it must not be opened.
-        gc_mem_caches();
-        ini_set('memory_limit', (string) (memory_get_usage(true) + 60 * 1024 * 1024));
-        try {
-            $this->assertSame('articles/phone.jpg', Thumbnail::path('articles/phone.jpg'));
-        } finally {
-            ini_set('memory_limit', $limit);
-        }
+        // The open photo and its copy take 68 MB, and 12 MB stay free. By 4 bytes a pixel it would seem to fit.
+        $path = $this->withFreeMemory(73, fn () => Thumbnail::path('articles/phone.jpg'));
+
+        $this->assertSame('articles/phone.jpg', $path);
         Exceptions::assertReported(fn (RuntimeException $e): bool => str_contains($e->getMessage(), 'not enough memory'));
 
         // The next day, with the tests' own limit (phpunit.xml).
         $this->travel(25)->hours();
         $this->assertStringStartsWith('thumbnails/', Thumbnail::path('articles/phone.jpg'));
+    }
+
+    public function test_a_webp_file_counts_towards_the_memory(): void
+    {
+        Exceptions::fake();
+        $this->disk->put('articles/big.webp', $this->bytes(fn ($stream) => imagewebp(imagecreatetruecolor(2000, 1500), $stream)));
+        $file = fopen($this->disk->path('articles/big.webp'), 'r+b');
+        ftruncate($file, 20 * 1024 * 1024);
+        fclose($file);
+
+        // The open picture and its copy take 15 MB, the file 20 MB, and 12 MB stay free.
+        $path = $this->withFreeMemory(40, fn () => Thumbnail::path('articles/big.webp'));
+
+        $this->assertSame('articles/big.webp', $path);
+        Exceptions::assertReported(fn (RuntimeException $e): bool => str_contains($e->getMessage(), 'not enough memory'));
     }
 
     public function test_an_attempt_is_marked_until_it_succeeds(): void
@@ -171,6 +181,19 @@ class ThumbnailTest extends TestCase
         }
         Exceptions::assertReportedCount(2);
         $this->assertSame([], $this->disk->allFiles(Thumbnail::DIRECTORY));
+    }
+
+    /** Runs the callback with a memory_limit that leaves it that many MB. */
+    private function withFreeMemory(int $megabytes, callable $callback): mixed
+    {
+        $limit = ini_get('memory_limit');
+        gc_mem_caches();
+        ini_set('memory_limit', (string) (memory_get_usage(true) + $megabytes * 1024 * 1024));
+        try {
+            return $callback();
+        } finally {
+            ini_set('memory_limit', $limit);
+        }
     }
 
     /** Stores the image as a JPEG with an EXIF orientation, as phones do. */

@@ -80,11 +80,16 @@ class Thumbnail
         if ($width * $height > self::MAX_PIXELS) {
             throw new RuntimeException("$width x $height is too large");
         }
-        // The original and the copy are open together, and a PNG is decoded into a buffer of its own first.
+        // The original and the copy are open together. A PNG is first decoded into a buffer of its own, and a WebP file
+        // is read into memory whole.
         self::checkMemory(
             self::memoryFor($width, $height)
             + self::memoryFor($copyWidth, $copyHeight)
-            + ($type === IMAGETYPE_PNG ? $width * $height * 4 : 0)
+            + match ($type) {
+                IMAGETYPE_PNG => $width * $height * 4,
+                IMAGETYPE_WEBP => filesize($source),
+                default => 0,
+            }
         );
 
         $image = self::read($source, $type);
