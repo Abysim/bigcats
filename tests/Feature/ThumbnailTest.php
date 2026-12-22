@@ -3,9 +3,15 @@
 namespace Tests\Feature;
 
 use App\Helpers\Thumbnail;
+use GdImage;
+use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class ThumbnailTest extends TestCase
@@ -66,18 +72,89 @@ class ThumbnailTest extends TestCase
         }
     }
 
-    public function test_a_photo_is_turned_as_its_exif_says(): void
+    #[DataProvider('orientations')]
+    public function test_a_photo_is_turned_as_its_exif_says(int $orientation, array $dimensions, array $redCorner): void
     {
         if (!function_exists('exif_read_data')) {
             $this->markTestSkipped('No exif extension.');
         }
-        // An APP1 segment with one tag, orientation 6 (turn clockwise), right after the JPEG's start marker.
-        $tiff = "II*\0" . pack('V', 8) . pack('v', 1) . pack('vvVvv', 0x0112, 3, 1, 6, 0) . pack('V', 0);
-        $segment = "\xFF\xE1" . pack('n', strlen($tiff) + 8) . "Exif\0\0" . $tiff;
-        $jpeg = $this->image(2000, 1000);
-        $this->disk->put('articles/phone.jpg', substr($jpeg, 0, 2) . $segment . substr($jpeg, 2));
+        $image = imagecreatetruecolor(2000, 1000);
+        imagefilledrectangle($image, 0, 0, 999, 499, 0xFF0000); // the stored top left quarter is red
+        $this->putWithOrientation('articles/phone.jpg', $image, $orientation);
 
-        $this->assertSame([960, 1920], $this->dimensions(Thumbnail::path('articles/phone.jpg')));
+        $path = Thumbnail::path('articles/phone.jpg');
+
+        $this->assertSame($dimensions, $this->dimensions($path));
+        $copy = imagecreatefromjpeg($this->disk->path($path));
+        foreach ([[0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]] as $corner) {
+            $color = imagecolorat($copy, (int) ($corner[0] * $dimensions[0]), (int) ($corner[1] * $dimensions[1]));
+            $this->assertSame($corner === $redCorner, ($color >> 16) > 128, implode(' ', $corner));
+        }
+    }
+
+    public static function orientations(): array
+    {
+        return [
+            'as stored' => [1, [960, 480], [0.1, 0.1]],
+            'upside down' => [3, [960, 480], [0.9, 0.9]],
+            'clockwise' => [6, [960, 1920], [0.9, 0.1]],
+            'counterclockwise' => [8, [960, 1920], [0.1, 0.9]],
+        ];
+    }
+
+    public function test_a_turned_photo_that_shows_narrow_is_left_as_it_is(): void
+    {
+        if (!function_exists('exif_read_data')) {
+            $this->markTestSkipped('No exif extension.');
+        }
+        $this->putWithOrientation('articles/narrow.jpg', imagecreatetruecolor(1200, 900), 6);
+
+        $this->assertSame('articles/narrow.jpg', Thumbnail::path('articles/narrow.jpg'));
+    }
+
+    public function test_a_large_photo_that_may_not_fit_in_memory_is_not_opened(): void
+    {
+        Exceptions::fake();
+        $this->putWithOrientation('articles/phone.jpg', imagecreatetruecolor(4160, 3120), 6);
+        $limit = ini_get('memory_limit');
+
+        // The photo needs about 50 MB, its copy 5 MB more, and 12 MB are kept free.
+        ini_set('memory_limit', (string) (memory_get_usage() + 60 * 1024 * 1024));
+        try {
+            $this->assertSame('articles/phone.jpg', Thumbnail::path('articles/phone.jpg'));
+        } finally {
+            ini_set('memory_limit', $limit);
+        }
+        Exceptions::assertReported(fn (RuntimeException $e): bool => str_contains($e->getMessage(), 'not enough memory'));
+
+        // Enough memory the next day.
+        $this->travel(25)->hours();
+        ini_set('memory_limit', (string) (memory_get_usage() + 75 * 1024 * 1024));
+        try {
+            $this->assertStringStartsWith('thumbnails/', Thumbnail::path('articles/phone.jpg'));
+        } finally {
+            ini_set('memory_limit', $limit);
+        }
+    }
+
+    public function test_an_attempt_is_marked_until_it_succeeds(): void
+    {
+        $this->disk->put('articles/lion.jpg', $this->image(2048, 1365));
+        $marks = [];
+        Event::listen(KeyWritten::class, function (KeyWritten $event) use (&$marks) {
+            // The mark is there before the copy: a crash from here on leaves it, and a visitor in the meantime gets the
+            // original.
+            $marks[] = [$event->key, $this->disk->allFiles(Thumbnail::DIRECTORY), Thumbnail::path('articles/lion.jpg')];
+        });
+
+        $path = Thumbnail::path('articles/lion.jpg');
+
+        $this->assertStringStartsWith('thumbnails/', $path);
+        $this->assertCount(1, $marks);
+        $this->assertSame([[], 'articles/lion.jpg'], array_slice($marks[0], 1));
+        $this->assertFalse(Cache::has($marks[0][0]));
+        $this->disk->delete($path);
+        $this->assertSame($path, Thumbnail::path('articles/lion.jpg'));
     }
 
     public function test_the_original_stays_when_a_copy_is_not_needed_or_not_possible(): void
@@ -98,6 +175,16 @@ class ThumbnailTest extends TestCase
         }
         Exceptions::assertReportedCount(2);
         $this->assertSame([], $this->disk->allFiles(Thumbnail::DIRECTORY));
+    }
+
+    /** Stores the image as a JPEG with an EXIF orientation, as phones do. */
+    private function putWithOrientation(string $path, GdImage $image, int $orientation): void
+    {
+        // An APP1 segment with that one tag, right after the JPEG's start marker.
+        $tiff = "II*\0" . pack('V', 8) . pack('v', 1) . pack('vvVvv', 0x0112, 3, 1, $orientation, 0) . pack('V', 0);
+        $segment = "\xFF\xE1" . pack('n', strlen($tiff) + 8) . "Exif\0\0" . $tiff;
+        $jpeg = $this->bytes(fn ($stream) => imagejpeg($image, $stream, 90));
+        $this->disk->put($path, substr($jpeg, 0, 2) . $segment . substr($jpeg, 2));
     }
 
     private function image(int $width, int $height): string
