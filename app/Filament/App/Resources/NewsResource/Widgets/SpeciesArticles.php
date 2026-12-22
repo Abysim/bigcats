@@ -22,7 +22,7 @@ class SpeciesArticles extends BaseWidget
 
     public function table(Table $table): Table
     {
-        // One species takes the whole width, more go in pairs, so that a long list doesn't push the news far down.
+        // One species takes the whole width, more go in pairs where they fit, so a long list doesn't push the news far down.
         $columns = min(2, max(1, count($this->articleIds)));
 
         return $table
@@ -48,8 +48,9 @@ class SpeciesArticles extends BaseWidget
             ])
             ->contentGrid([
                 'default' => $columns,
-                'md' => $columns,
-                'lg' => $columns,
+                'md' => 3, // under the news text, the size of the LatestNews pictures below
+                'lg' => 1, // the right column, too narrow for pairs until xl
+                'xl' => $columns,
             ])
             ->paginated(false)
             ->recordUrl(fn (Article $record): string => $record->getUrl());
