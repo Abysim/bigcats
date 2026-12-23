@@ -66,7 +66,14 @@
                 <ul class="me-4 hidden items-center gap-x-4 lg:flex">
                     @foreach ($navigation as $group)
                         @if ($groupLabel = $group->getLabel())
-                            <li class="fi-topbar-dropdown relative">
+                            {{-- A Ctrl+click or a right click leaves the focus on the link, and the next key press would open the
+                                 panel for good (:focus-visible in theme.css): drop that focus when the pointer leaves. --}}
+                            <li
+                                class="fi-topbar-dropdown relative"
+                                x-data="{ pressed: null }"
+                                x-on:mousedown="pressed = $event.target.closest('a')"
+                                x-on:mouseleave="pressed?.blur(); pressed = null"
+                            >
                                 <a href="{{ filament()->getHomeUrl() ?? url('/') }}"
                                    @class([
                                        'fi-topbar-item flex items-center gap-x-2 rounded-lg px-3 py-2 text-sm font-medium transition',

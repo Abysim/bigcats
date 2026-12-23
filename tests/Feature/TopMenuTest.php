@@ -23,9 +23,12 @@ class TopMenuTest extends TestCase
         $html = $this->get('/news')->assertOk()->getContent();
 
         // The styles in theme.css open the panel when the pointer or the focus is on the item around it.
-        $this->assertSame(1, preg_match('#<li class="fi-topbar-dropdown [^"]*">(.*?)</li>#s', $html, $menu));
-        $this->assertStringContainsString('Головна', $menu[1]);
-        [, $panel] = explode('fi-topbar-dropdown-panel', $menu[1]);
+        $this->assertSame(1, preg_match('#<li\s+class="fi-topbar-dropdown [^"]*"([^>]*)>(.*?)</li>#s', $html, $menu));
+        // A click's focus must not outlive the pointer: the next key press would open the panel and leave it open.
+        $this->assertStringContainsString('x-on:mousedown="pressed = ', $menu[1]);
+        $this->assertStringContainsString('x-on:mouseleave="pressed?.blur()', $menu[1]);
+        $this->assertStringContainsString('Головна', $menu[2]);
+        [, $panel] = explode('fi-topbar-dropdown-panel', $menu[2]);
         preg_match_all('#<a href="([^"]+)"[^>]*>\s*(.*?)\s*</a>#su', $panel, $links);
         $this->assertEqualsCanonicalizing(['/lion' => 'Лев', '/tiger' => 'Тигр'], array_combine($links[1], $links[2]));
         foreach ($links[1] as $url) {
