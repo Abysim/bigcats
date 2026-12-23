@@ -31,9 +31,27 @@ section > div > div.grid > div.grid div.grid > div {
     @apply !gap-2;
 }
 
-/* Topbar hover dropdown */
+/* Topbar dropdown: opens on hover, and while the keyboard focus is on its link or inside it.
+   - :focus-within, not :has(:focus-visible): on Tab no element has the focus for a moment, the list would close
+     and the next link could not take it.
+   - The :not() part: a mouse click (Ctrl+click on an article) also moves the focus and would leave the list open.
+   - Two rules: a browser without :has() drops the whole rule it is in. */
 .fi-topbar-dropdown:hover .fi-topbar-dropdown-panel {
     display: block;
+}
+
+.fi-topbar-dropdown:focus-within:not(:has(:focus:not(:focus-visible))) .fi-topbar-dropdown-panel {
+    display: block;
+}
+
+/* Covers the panel's top margin (mt-1) and border, so the panel stays open while the pointer crosses the gap
+   below the link. The 1px: `bottom: 100%` counts from inside the border. */
+.fi-topbar-dropdown-panel::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: calc(0.25rem + 1px);
 }
 
 /* Photo Gallery - Full width (no sidebar) */
