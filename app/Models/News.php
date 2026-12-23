@@ -81,6 +81,37 @@ class News extends Model implements Feedable, Sitemapable
         return $this->belongsToMany(Tag::class);
     }
 
+    /**
+     * The published root articles about the species this news is tagged with. The reverse of
+     * Article::getSpeciesTagIds(): a species tag, or one above it (lion above white lion), has the article's slug.
+     *
+     * @return int[]
+     */
+    public function getSpeciesArticleIds(): array
+    {
+        $tags = $this->loadMissing('tags.type')->tags;
+        while (($parentIds = $tags->pluck('parent_id')->filter()->diff($tags->modelKeys()))->isNotEmpty()) {
+            $parents = Tag::query()->with('type')->whereKey($parentIds)->get();
+            if ($parents->isEmpty()) {
+                break; // a deleted parent
+            }
+            $tags = $tags->merge($parents);
+        }
+
+        $slugs = $tags->where('type.name', TagType::SPECIES)->pluck('slug');
+        if ($slugs->isEmpty()) {
+            return [];
+        }
+
+        // The site's root is the first article without a parent, as in ViewArticle.
+        return Article::query()
+            ->published()
+            ->where('parent_id', Article::query()->frontpage()->first()?->id ?? 0)
+            ->whereIn('slug', $slugs)
+            ->pluck('id')
+            ->all();
+    }
+
     public function getDynamicSEOData(): SEOData
     {
         $seo = new SEOData(

@@ -18,6 +18,8 @@
         </include>
     </source>
     <php>
+        <!-- ThumbnailTest opens 13 MP photos. -->
+        <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
         <!-- The entries with force are pinned: the tests never use another key or another database, whatever the env files say. -->
         <env name="APP_KEY" value="base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" force="true"/>

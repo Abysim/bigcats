@@ -3,6 +3,7 @@
 namespace App\Filament\App\Resources\NewsResource\Pages;
 
 use App\Filament\App\Resources\NewsResource;
+use App\Filament\App\Resources\NewsResource\Widgets\SpeciesArticles;
 use App\Traits\HasLatestNewsFooter;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
@@ -14,7 +15,10 @@ use Illuminate\Support\Carbon;
 
 class ViewNews extends ViewRecord
 {
-    use HasLatestNewsFooter;
+    use HasLatestNewsFooter {
+        getFooterWidgets as getLatestNewsWidgets;
+    }
+
     protected static string $resource = NewsResource::class;
 
     protected function getHeaderActions(): array
@@ -23,6 +27,17 @@ class ViewNews extends ViewRecord
             EditAction::make()
                 ->visible(fn () => Filament::auth()->check())
                 ->url(fn ($record) => route('filament.admin.resources.news.edit', $record)),
+        ];
+    }
+
+    /** The species of this news above the latest news. */
+    protected function getFooterWidgets(): array
+    {
+        $articleIds = $this->record->getSpeciesArticleIds();
+
+        return [
+            ...($articleIds === [] ? [] : [SpeciesArticles::make(['articleIds' => $articleIds])]),
+            ...$this->getLatestNewsWidgets(),
         ];
     }
 
