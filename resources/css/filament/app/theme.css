@@ -31,14 +31,16 @@ section > div > div.grid > div.grid div.grid > div {
     @apply !gap-2;
 }
 
-/* Topbar dropdown: opens on hover, and while the keyboard focus is on its link or inside it. Not on any focus:
-   a Ctrl+click on an article would leave it open. The rules are apart because a browser without :has() drops
-   its whole rule. */
+/* Topbar dropdown: opens on hover, and while the keyboard focus is on its link or inside it.
+   - :focus-within, not :has(:focus-visible): on Tab no element has the focus for a moment, the list would close
+     and the next link could not take it.
+   - The :not() part: a mouse click (Ctrl+click on an article) also moves the focus and would leave the list open.
+   - Two rules: a browser without :has() drops the whole rule it is in. */
 .fi-topbar-dropdown:hover .fi-topbar-dropdown-panel {
     display: block;
 }
 
-.fi-topbar-dropdown:has(:focus-visible) .fi-topbar-dropdown-panel {
+.fi-topbar-dropdown:focus-within:not(:has(:focus:not(:focus-visible))) .fi-topbar-dropdown-panel {
     display: block;
 }
 
