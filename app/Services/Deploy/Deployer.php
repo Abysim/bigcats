@@ -25,8 +25,8 @@ class Deployer
     public const DIFFERS = 'differs_from_branch';
     public const UNTRACKED_DIFFERS = 'untracked_file_in_the_way';
 
-    /** What `npm run build` reads (Tailwind also scans the views) and where it writes. */
-    private const BUILD_SOURCES = ['resources/', 'vite.config.js', 'tailwind.config.js', 'postcss.config.js', 'package.json', 'package-lock.json'];
+    /** What `npm run build` reads (Tailwind also scans the views and the Filament classes) and where it writes. */
+    private const BUILD_SOURCES = ['resources/', 'app/Filament/', 'vite.config.js', 'tailwind.config.js', 'postcss.config.js', 'package.json', 'package-lock.json'];
     private const BUILD_OUTPUT = 'public_html/build/';
 
     private string $root;
@@ -125,7 +125,7 @@ class Deployer
                 }
             }
             if ($buildSources && !$built) {
-                $plan['warnings'][] = "The commits change what npm run build reads (resources/, the Vite or Tailwind config) but not public_html/build: unless the change can't affect the CSS and JS, the site keeps the old build until $branch gets a fresh one.";
+                $plan['warnings'][] = "The commits change what npm run build reads (resources/, app/Filament/, the Vite or Tailwind config) but not public_html/build: unless the change can't affect the CSS and JS, the site keeps the old build until $branch gets a fresh one.";
             }
         }
 

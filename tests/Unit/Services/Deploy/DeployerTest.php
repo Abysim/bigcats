@@ -389,6 +389,11 @@ class DeployerTest extends TestCase
         $summary = $this->deployer()->deploy();
         $this->assertSame('deployed', $summary['result']);
         $this->assertFileExists("$this->server/public_html/build/manifest.json");
+
+        // Tailwind also reads the classes named in the Filament classes.
+        $this->write('app/Filament/App/Widget.php', "<?php // mt-8\n");
+        $this->commit('feat: widget');
+        $this->assertCount(1, $this->deployer()->plan()['warnings']);
     }
 
     private function write(string $path, string $content): void
