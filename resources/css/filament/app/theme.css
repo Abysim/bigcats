@@ -31,19 +31,25 @@ section > div > div.grid > div.grid div.grid > div {
     @apply !gap-2;
 }
 
-/* Topbar dropdown: opens on hover, and while the keyboard focus is on its link or inside it */
-.fi-topbar-dropdown:hover .fi-topbar-dropdown-panel,
-.fi-topbar-dropdown:focus-within .fi-topbar-dropdown-panel {
+/* Topbar dropdown: opens on hover, and while the keyboard focus is on its link or inside it. Not on any focus:
+   a Ctrl+click on an article would leave it open. The rules are apart because a browser without :has() drops
+   its whole rule. */
+.fi-topbar-dropdown:hover .fi-topbar-dropdown-panel {
     display: block;
 }
 
-/* Covers the panel's top margin (mt-1), so the panel stays open while the pointer crosses the gap below the link */
+.fi-topbar-dropdown:has(:focus-visible) .fi-topbar-dropdown-panel {
+    display: block;
+}
+
+/* Covers the panel's top margin (mt-1) and border, so the panel stays open while the pointer crosses the gap
+   below the link. The 1px: `bottom: 100%` counts from inside the border. */
 .fi-topbar-dropdown-panel::before {
     content: '';
     position: absolute;
     inset-inline: 0;
     bottom: 100%;
-    height: 0.25rem;
+    height: calc(0.25rem + 1px);
 }
 
 /* Photo Gallery - Full width (no sidebar) */

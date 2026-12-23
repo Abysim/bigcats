@@ -42,8 +42,10 @@ class BuildManifestTest extends TestCase
         preg_match_all('/[^{};]+(?=\{)/', $css, $selectors);
         preg_match_all('/\.[a-z][\w-]*(?:::?[a-z-]+)?/', implode("\n", $selectors[0]), $m);
         $this->assertContains('.fi-topbar-dropdown:hover', $m[0]);
-        // The minifier writes ::before as :before.
-        $missing = array_filter(array_unique($m[0]), fn (string $selector) => !str_contains($built, str_replace('::', ':', $selector)));
+        // The minifier writes these four with one colon and leaves the rest (::placeholder, ::marker) as they are.
+        $short = fn (string $css): string => preg_replace('/::(?=(?:before|after|first-line|first-letter)\b)/', ':', $css);
+        $built = $short($built);
+        $missing = array_filter(array_unique($m[0]), fn (string $selector): bool => !str_contains($built, $short($selector)));
         $this->assertSame([], array_values($missing), 'These styles are not in the build: run npm run build and commit public_html/build');
     }
 }
