@@ -4,6 +4,7 @@ namespace App\Filament\App\Resources\TagResource\Pages;
 
 use App\Filament\App\Resources\TagResource;
 use App\Filament\App\Resources\TagResource\Widgets\TagCloud;
+use App\Helpers\Description;
 use App\Models\Tag;
 use App\Traits\HasCustomSEO;
 use Filament\Resources\Pages\ListRecords;
@@ -39,6 +40,14 @@ class ListTags extends ListRecords
         $this->registerSEO($query->count() <= 4);
 
         return $query;
+    }
+
+    /** The titles on this page of the list. */
+    protected function getSEODescription(string $header): ?string
+    {
+        $titles = $this->getTableRecords()->pluck('title');
+
+        return $titles->isEmpty() ? null : Description::fromParts([$header, ...$titles]);
     }
 
     protected function getHeaderActions(): array

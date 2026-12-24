@@ -4,6 +4,7 @@ namespace App\Filament\App\Resources\NewsResource\Pages;
 
 use App\Filament\App\Resources\NewsResource;
 use App\Filament\App\Resources\TagResource\Widgets\TagCloud;
+use App\Helpers\Description;
 use App\Traits\HasCustomSEO;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Facades\FilamentView;
@@ -81,6 +82,14 @@ class ListNews extends ListRecords
         }
 
         return $result;
+    }
+
+    /** The titles on this page of the list. */
+    protected function getSEODescription(string $header): ?string
+    {
+        $titles = $this->getTableRecords()->pluck('title');
+
+        return $titles->isEmpty() ? null : Description::fromParts([$header, ...$titles]);
     }
 
     protected function getHeaderActions(): array

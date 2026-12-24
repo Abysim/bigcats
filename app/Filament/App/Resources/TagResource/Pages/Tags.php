@@ -4,6 +4,8 @@ namespace App\Filament\App\Resources\TagResource\Pages;
 
 use App\Filament\App\Resources\TagResource;
 use App\Filament\App\Resources\TagResource\Widgets\TagCloud;
+use App\Helpers\Description;
+use App\Models\Tag;
 use App\Traits\HasCustomSEO;
 use App\Traits\HasLatestNewsFooter;
 use Filament\Resources\Pages\Page;
@@ -21,6 +23,15 @@ class Tags extends Page
     public function mount(): void
     {
         $this->registerSEO();
+    }
+
+    /** The first tags of the cloud, in its order. */
+    protected function getSEODescription(string $header): ?string
+    {
+        return Description::fromNames(
+            $header,
+            Tag::query()->whereHas('news')->orderBy('type_id')->orderBy('name')->limit(30)->pluck('name'),
+        );
     }
 
     protected function getHeaderWidgets(): array
