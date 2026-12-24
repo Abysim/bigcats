@@ -75,6 +75,19 @@ class DescriptionTest extends TestCase
                 "<p>$hundred " . str_repeat('я', 58) . '. Далі.</p>',
                 "$hundred " . str_repeat('я', 58) . '.',
             ],
+            'after a word in plain quotation marks' => [
+                "<p>$sentence, яку назвали тут \"Лев\", шістдесятичотирикілограмовий.</p>",
+                "$sentence, яку назвали тут \"Лев\"…",
+            ],
+            'after a word in curly quotation marks' => [
+                "<p>$sentence, яку назвали тут „Лев“, шістдесятичотирикілограмовий.</p>",
+                "$sentence, яку назвали тут „Лев“…",
+            ],
+            'not on an opening quote' => [
+                "<p>$sentence, яку назвали тоді всі \" шістдесятичотирикілограмовий лев \".</p>",
+                "$sentence, яку назвали тоді всі…",
+            ],
+            'only invisible characters' => ['<p>&zwnj;</p><p>&zwj;</p><p>Текст.</p>', 'Текст.'],
             'joined emoji' => ["<p>Родина \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}.</p>", "Родина \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}."],
             'not on a linking word or a comma' => [
                 "<p>$sentence, яка вийшла з лісу на дорогу і, та зненацька зупинилася.</p>",

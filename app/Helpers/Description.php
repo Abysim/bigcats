@@ -73,10 +73,10 @@ class Description
         )));
     }
 
-    /** One line without invisible characters or double spaces. The joiners stay: emoji are put together with them. */
+    /** One line without invisible characters or double spaces. The joiner stays inside emoji. */
     private static function clean(string $text): string
     {
-        $text = preg_replace(['/[\x{AD}\x{200B}\x{200E}\x{200F}\x{2060}\x{FEFF}]+/u', '/[\s\p{Z}\p{Cc}]+/u'], ['', ' '], $text);
+        $text = preg_replace(['/[\x{AD}\x{200B}\x{200C}\x{200E}\x{200F}\x{2060}\x{FEFF}]+|\x{200D}(?!\p{So})/u', '/[\s\p{Z}\p{Cc}]+/u'], ['', ' '], $text);
 
         return trim((string) $text);
     }
@@ -107,9 +107,10 @@ class Description
         }
         do {
             $before = $words;
-            // Not on a preposition or a comma, and not on a number: "50" of "50 000" would be wrong.
+            // Not on a preposition, a comma or an opening quote (a closing one has no space before it), and not on a
+            // number: "50" of "50 000" would be wrong.
             $words = preg_replace(
-                ['/[\s\p{Pd},;:.«„“"(]+$/u', '/\s(?:' . self::LINKING_WORDS . ')$/iu', '/\s\d[\d\s.,–-]*%?$/u', '/\s%$/u'],
+                ['/[\s\p{Pd},;:.]+$/u', '/\s[«„“"(]+$/u', '/\s(?:' . self::LINKING_WORDS . ')$/iu', '/\s\d[\d\s.,–-]*%?$/u', '/\s%$/u'],
                 '',
                 $words,
             );
