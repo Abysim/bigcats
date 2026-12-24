@@ -32,6 +32,9 @@ class PhotosGoneCommand extends Command
     /** Seconds to wait after "too many requests", one after another; then the check stops. */
     private const LIMIT_WAITS = [60, 300];
 
+    /** So many waits in a run: Flickr lets the check through only now and then, it would take days. */
+    private const MOST_WAITS = 5;
+
     /** When Flickr asks for a longer wait, the check stops at once. */
     private const LONGEST_WAIT = 900;
 
@@ -44,6 +47,8 @@ class PhotosGoneCommand extends Command
     private array $clear;
 
     private int $pause;
+
+    private int $waits;
 
     public function handle(): int
     {
@@ -60,6 +65,7 @@ class PhotosGoneCommand extends Command
         }
         $this->clear = $this->state;
         $this->pause = max((int) $this->option('pause'), 200);
+        $this->waits = 0;
 
         $problem = $this->check();
         if ($problem === null) {
@@ -98,10 +104,13 @@ class PhotosGoneCommand extends Command
             } elseif ($verdict !== FlickrPhoto::THERE) {
                 $this->state['unknown'][$photo->id] = $reason;
             }
-            if ($verdict !== FlickrPhoto::UNKNOWN) {
+            if ($verdict !== FlickrPhoto::UNKNOWN || $photo->id <= $this->state['asked_twice']) {
                 $this->clear = $this->state;
                 $unclear = 0;
             } elseif (++$unclear >= self::UNCLEAR_IN_A_ROW) {
+                // The next run asks about them once more, and goes past those that stay unclear.
+                $this->clear['asked_twice'] = $photo->id;
+
                 return "$unclear photos in a row without a clear answer, the last one: $reason";
             }
 
@@ -123,7 +132,7 @@ class PhotosGoneCommand extends Command
             $answer = FlickrPhoto::check($url);
         }
         foreach (self::LIMIT_WAITS as $wait) {
-            if ($answer[0] !== FlickrPhoto::LIMITED) {
+            if ($answer[0] !== FlickrPhoto::LIMITED || $this->waits >= self::MOST_WAITS) {
                 break;
             }
             $wait = max($wait, self::seconds($answer[1]));
@@ -131,7 +140,8 @@ class PhotosGoneCommand extends Command
                 break; // not worth holding the process
             }
             $this->say("Flickr asks to slow down, waiting $wait s");
-            $this->pause = min($this->pause * 2, 5000);
+            $this->waits++;
+            $this->pause = min($this->pause * 2, 2000);
             Sleep::for($wait)->seconds();
             $answer = FlickrPhoto::check($url);
         }
@@ -161,19 +171,26 @@ class PhotosGoneCommand extends Command
             $this->say("Not checked ($reason): $count, ids " . implode(', ', $ids) . ($count > 20 ? '…' : ''));
         }
 
-        $ids = array_slice($gone, (max($page, 1) - 1) * self::PER_PAGE, self::PER_PAGE);
+        $pages = (int) ceil(count($gone) / self::PER_PAGE);
+        $page = max(min($page, $pages), 1);
+        $ids = array_slice($gone, ($page - 1) * self::PER_PAGE, self::PER_PAGE);
         foreach (Photo::query()->whereKey($ids)->orderBy('id')->get() as $photo) {
             $this->say(implode(' | ', [
                 "GONE $photo->id",
-                Str::limit(Str::squish($photo->name), 60),
-                Str::limit(Str::squish($photo->author_name), 40),
-                Str::squish($photo->flickr_link),
+                Str::limit(self::plain($photo->name), 60),
+                Str::limit(self::plain($photo->author_name), 40),
+                self::plain($photo->flickr_link),
             ]));
         }
-        $pages = (int) ceil(count($gone) / self::PER_PAGE);
         if ($pages > 1) {
             $this->say("Page $page of $pages, see the others with photos:gone --page=N");
         }
+    }
+
+    /** Without control characters, which a terminal would obey. */
+    private static function plain(string $text): string
+    {
+        return Str::squish(preg_replace('/\p{C}+/u', ' ', $text));
     }
 
     /** Raw: names from outside may look like the console's own style tags. */
@@ -184,7 +201,7 @@ class PhotosGoneCommand extends Command
 
     private function blank(): array
     {
-        return ['after' => 0, 'checked' => 0, 'gone' => [], 'unknown' => [], 'finished' => null];
+        return ['after' => 0, 'asked_twice' => 0, 'checked' => 0, 'gone' => [], 'unknown' => [], 'finished' => null];
     }
 
     private function load(): array

@@ -55,7 +55,7 @@ class PhotosGoneTest extends TestCase
     public function test_it_lists_the_gone_photos_and_changes_nothing(): void
     {
         [$first, $gone, $placeholder, $hidden] = $this->photos(4);
-        $gone->update(['name' => "Рись <info>на\nснігу</info>", 'author_name' => 'Tom']);
+        $gone->update(['name' => "Рись <info>на\nснігу</info>", 'author_name' => "To\u{1b}[31mm\u{9b}\u{7}"]);
         $hidden->update(['is_published' => false]);
         $this->answers = [
             2 => [404],
@@ -68,7 +68,7 @@ class PhotosGoneTest extends TestCase
 
         $this->assertStringContainsString('3 photos checked by ', $output);
         $this->assertStringContainsString(': 2 gone, 0 could not be checked.', $output);
-        $this->assertStringContainsString("GONE $gone->id | Рись <info>на снігу</info> | Tom | $gone->flickr_link\n", $output);
+        $this->assertStringContainsString("GONE $gone->id | Рись <info>на снігу</info> | To [31mm | $gone->flickr_link\n", $output);
         $this->assertStringContainsString("GONE $placeholder->id |", $output);
         $this->assertStringNotContainsString("GONE $first->id |", $output);
         $this->assertStringNotContainsString("GONE $hidden->id |", $output);
@@ -99,6 +99,7 @@ class PhotosGoneTest extends TestCase
             '403' => [[403], 'answer 403'],
             'redirect elsewhere' => [[302, ['Location' => 'https://www.flickr.com/']], 'answer 302'],
             'redirect without an address' => [[301], 'answer 301'],
+            'an unreadable type' => [[200, ['Content-Type' => "\xff\xfe/x"]], 'answer 200, no clear type'],
             'a page instead of a picture' => [[200, ['Content-Type' => 'text/html; charset=utf-8']], 'answer 200, text/html'],
         ];
     }
@@ -215,6 +216,47 @@ class PhotosGoneTest extends TestCase
         $this->assertSame('HEAD 3', $this->asked[0]);
     }
 
+    public function test_the_next_run_gets_past_photos_that_stay_unclear(): void
+    {
+        $photos = $this->photos(30);
+        $this->answers = array_fill_keys(range(3, 14), [403]) + [20 => [404]];
+
+        $this->check(1); // 3-12
+        $this->asked = [];
+        $output = $this->check(0);
+
+        $this->assertSame('HEAD 3', $this->asked[0]);
+        $this->assertStringContainsString('30 photos checked by', $output);
+        $this->assertStringContainsString(': 1 gone, 12 could not be checked.', $output);
+        $this->assertStringContainsString("Not checked (answer 403): 12, ids {$photos[2]->id},", $output);
+
+        // Refused every time: each run gets ten further and says so.
+        $this->answers = array_fill_keys(range(1, 30), [403]);
+        foreach ([0, 10, 20] as $checked) {
+            $this->assertStringContainsString("$checked photos checked so far", $this->check(1));
+        }
+        $this->assertStringContainsString(': 0 gone, 30 could not be checked.', $this->check(0));
+    }
+
+    public function test_it_stops_when_flickr_lets_it_through_only_after_waits(): void
+    {
+        $this->photos(10);
+        $asked = [];
+        $this->answers = array_fill_keys(range(1, 10), function (Request $request) use (&$asked) {
+            $again = in_array($request->url(), $asked, true);
+            $asked[] = $request->url();
+
+            return $again ? Http::response('', 200, ['Content-Type' => 'image/jpeg']) : Http::response('', 429);
+        });
+
+        $output = $this->check(1);
+
+        $this->assertSame(5, substr_count($output, 'waiting 60 s'));
+        $this->assertStringContainsString('5 photos checked so far', $output);
+        $this->assertStringContainsString('STOPPED: Flickr keeps answering "too many requests"', $output);
+        $this->assertStringContainsString('10 photos checked by', $this->check(0)); // the sixth was asked about already
+    }
+
     public function test_a_killed_check_keeps_what_it_found(): void
     {
         $photos = $this->photos(3);
@@ -260,6 +302,8 @@ class PhotosGoneTest extends TestCase
         $this->assertSame(30, substr_count($output, 'GONE '));
         $this->assertStringContainsString("GONE {$photos[129]->id} |", $output);
         $this->assertStringContainsString('130 photos checked by', $output);
+        $this->assertStringContainsString('Page 2 of 2', $this->check(0, ['--page' => '9223372036854775807']));
+        $this->assertStringContainsString('Page 1 of 2', $this->check(0, ['--page' => '-5']));
         $this->assertSame([], $this->asked);
     }
 

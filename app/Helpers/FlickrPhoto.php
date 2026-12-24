@@ -47,7 +47,7 @@ class FlickrPhoto
         }
 
         $status = $response->status();
-        $type = strtok($response->header('Content-Type'), ';') ?: 'no type';
+        $type = preg_match('~^[\w.+-]+/[\w.+-]+~', $response->header('Content-Type'), $m) ? $m[0] : 'no clear type';
 
         return match (true) {
             $status === 429 => [self::LIMITED, $response->header('Retry-After')],
