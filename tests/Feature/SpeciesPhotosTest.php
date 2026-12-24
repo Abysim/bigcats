@@ -37,7 +37,7 @@ class SpeciesPhotosTest extends TestCase
     public function test_the_page_shows_the_species_photos_below_its_news(): void
     {
         $photo = $this->photo('Рись "Р" <b>', $this->lynx);
-        $photo->update(['author_name' => 'Tom & Co', 'thumbnail_width' => 640, 'thumbnail_height' => 427]);
+        $photo->update(['author_name' => 'Tom & Co']);
         $this->photo('Каракал', $this->caracal);
         $this->photo('Без теґа');
         $this->photo('Прихована рись', $this->lynx)->update(['is_published' => false]);
@@ -55,6 +55,7 @@ class SpeciesPhotosTest extends TestCase
         $this->assertStringContainsString('title="Рись &quot;Р&quot; &lt;b&gt; 📷 Tom &amp; Co"', $img[0]);
         $this->assertStringContainsString('loading="lazy"', $img[0]);
         $this->assertStringContainsString('aspect-ratio: 640 / 427', $img[0]);
+        $this->assertStringContainsString("onerror=\"this.closest('.fi-ta-record').hidden = true;", html_entity_decode($img[0], ENT_QUOTES));
     }
 
     public function test_photos_of_a_child_tag_count(): void
@@ -90,6 +91,8 @@ class SpeciesPhotosTest extends TestCase
         $onlyLynx = $this->photos(6, $this->lynx);
         $onlyCaracal = $this->photos(2, $this->caracal);
 
+        $lynx->content = $caracal->content = str_repeat('я', 8000); // 1,410 px: 4 photos of 298 px
+
         $this->assertEmpty(array_diff($lynx->getSpeciesPhotoIds(), $onlyLynx));
         $this->assertCount(4, $lynx->getSpeciesPhotoIds());
 
@@ -107,12 +110,15 @@ class SpeciesPhotosTest extends TestCase
         $this->article('tiger', $this->root);
         $ids = $this->photos(4, $this->lynx, $this->caracal, $this->tag('panther')); // a black jaguar is also a panther
 
+        $lynx->content = str_repeat('я', 8000);
+
         $this->assertEqualsCanonicalizing($ids, $lynx->getSpeciesPhotoIds());
     }
 
     public function test_the_choice_changes_daily_and_not_on_each_view(): void
     {
         $article = $this->article('lynx', $this->root);
+        $article->content = str_repeat('я', 8000);
         $this->photos(40, $this->lynx);
 
         $this->travelTo('2026-12-24 01:00');
@@ -128,15 +134,28 @@ class SpeciesPhotosTest extends TestCase
         $this->assertGreaterThan(20, count(array_unique($seen)));
     }
 
-    public function test_a_longer_article_gets_more_photos(): void
+    public function test_the_photos_fit_beside_the_text(): void
     {
-        $this->photos(30, $this->lynx);
-        $article = $this->article('lynx', $this->root);
+        $lynx = $this->article('lynx', $this->root);
+        $caracal = $this->article('caracal', $this->root);
+        $this->photos(30, $this->lynx); // 3:2, 298 px each with the frame
+        $portraits = $this->photos(30, $this->caracal); // 2:3, 558 px
+        Photo::query()->whereKey($portraits)->update(['thumbnail_width' => 427, 'thumbnail_height' => 640]);
 
-        foreach ([null => 4, 100 => 4, 14000 => 10, 200000 => 24] as $length => $count) {
-            $article->content = $length ? '<p title="' . str_repeat('x', 5000) . '">' . str_repeat('я', $length) . '</p>' : null;
-            $this->assertCount($count, $article->getSpeciesPhotoIds(), "$length");
+        // 10,000 characters leave 1,950 px, the longest live article about 6,500 px.
+        foreach ([[null, 2, 2], [100, 2, 2], [10000, 6, 3], [27000, 21, 11], [200000, 24, 24]] as [$length, $landscape, $portrait]) {
+            $content = $length ? '<p title="' . str_repeat('x', 5000) . '">' . str_repeat('я', $length) . '</p>' : null;
+            $lynx->content = $caracal->content = $content;
+            $this->assertCount($landscape, $lynx->getSpeciesPhotoIds(), "landscape, $length");
+            $this->assertCount($portrait, $caracal->getSpeciesPhotoIds(), "portrait, $length");
         }
+    }
+
+    public function test_a_photo_without_a_size_does_not_break_the_page(): void
+    {
+        $this->photo('Рись', $this->lynx)->update(['thumbnail_width' => 0, 'thumbnail_height' => 0]);
+
+        $this->get($this->article('lynx', $this->root)->getUrl())->assertOk()->assertSee(self::HEADING);
     }
 
     private function tag(string $slug, ?Tag $parent = null): Tag
@@ -157,7 +176,7 @@ class SpeciesPhotosTest extends TestCase
 
     private function photo(string $name, Tag ...$tags): Photo
     {
-        $photo = Photo::factory()->create(['name' => $name]);
+        $photo = Photo::factory()->create(['name' => $name, 'thumbnail_width' => 640, 'thumbnail_height' => 427]);
         $photo->tags()->attach(array_map(fn (Tag $tag): int => $tag->id, $tags));
 
         return $photo;

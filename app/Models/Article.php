@@ -46,9 +46,15 @@ class Article extends Model implements Sitemapable
     public const NAV_CACHE_KEY = 'nav_articles';
     public const MAX_DEPTH = 6;
 
-    /** The gallery of a species article: one photo for so many characters of the text. */
-    private const TEXT_PER_PHOTO = 1400;
-    private const MIN_PHOTOS = 4;
+    /**
+     * The gallery of a species article: the height left for it in the right column, below the news, in px. Measured on
+     * the live articles at the widest layout (from 1536 px), where the text is the shortest and the photos the tallest.
+     */
+    private const TEXT_HEIGHT = 0.27; // per character of the text
+    private const NEWS_HEIGHT = 750; // what the news take beyond the article's main photo
+    private const PHOTO_WIDTH = 312;
+    private const PHOTO_FRAME = 90; // the author's name and the space around the photo
+    private const MIN_PHOTOS = 2;
     private const MAX_PHOTOS = 24;
 
     protected $fillable = [
@@ -136,7 +142,8 @@ class Article extends Model implements Sitemapable
 
     /**
      * Published photos of the species this article is about, for the gallery beside it: a random choice that stays the
-     * same for a day, so that a series by one author does not fill the gallery.
+     * same for a day, so that a series by one author does not fill the gallery. As many as fit beside the text, so that
+     * the right column does not get longer than the article.
      *
      * Some photos carry several species' tags, such as a caracal also tagged as a lynx. Those that also have the tag
      * of another species' article are used only when the others are too few: the lynx article goes without caracals,
@@ -157,24 +164,28 @@ class Article extends Model implements Sitemapable
             ->whereIn('slug', static::query()->published()->where('parent_id', $this->parent_id)->select('slug'))
             ->pluck('id');
 
-        return Photo::query()
-            ->select('id')
+        $photos = Photo::query()
+            ->select(['id', 'thumbnail_width', 'thumbnail_height'])
             ->where('is_published', true)
             ->whereHas('tags', fn ($query) => $query->whereIn('tags.id', $tagIds))
             ->withExists(['tags as has_other_species' => fn ($query) => $query->whereIn('tags.id', $otherSpecies)])
             ->orderBy('has_other_species')
             ->inRandomOrder(now()->format('Ymd'))
-            ->limit($this->getSpeciesPhotoCount())
-            ->pluck('id')
-            ->all();
-    }
+            ->limit(self::MAX_PHOTOS)
+            ->get();
 
-    /** As many photos as fit beside the text, under the news: the right column is as long as the article. */
-    private function getSpeciesPhotoCount(): int
-    {
-        $length = mb_strlen(strip_tags((string) $this->content));
+        $text = html_entity_decode(strip_tags((string) $this->content));
+        $height = mb_strlen($text) * self::TEXT_HEIGHT - self::NEWS_HEIGHT;
+        $ids = [];
+        foreach ($photos as $photo) {
+            $height -= self::PHOTO_WIDTH * $photo->thumbnail_height / max($photo->thumbnail_width, 1) + self::PHOTO_FRAME;
+            if ($height < 0 && count($ids) >= self::MIN_PHOTOS) {
+                break;
+            }
+            $ids[] = $photo->id;
+        }
 
-        return min(max(intdiv($length, self::TEXT_PER_PHOTO), self::MIN_PHOTOS), self::MAX_PHOTOS);
+        return $ids;
     }
 
     /**

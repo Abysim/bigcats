@@ -16,6 +16,11 @@ class SpeciesPhotos extends BaseWidget
     #[Locked]
     public array $photoIds = [];
 
+    /** A photo that does not load goes with its frame, and the last one with the whole widget. */
+    private const HIDE_BROKEN = "this.closest('.fi-ta-record').hidden = true;"
+        . "const widget = this.closest('.fi-wi-widget');"
+        . "widget.hidden = !widget.querySelector('.fi-ta-record:not([hidden])')";
+
     protected int | string | array $columnSpan = 'full';
 
     protected static bool $isLazy = false;
@@ -40,6 +45,7 @@ class SpeciesPhotos extends BaseWidget
                             'alt' => $record->name,
                             'title' => $record->name . ' 📷 ' . $record->author_name,
                             'loading' => 'lazy',
+                            'onerror' => self::HIDE_BROKEN,
                             // Keeps the photo's place until it loads.
                             'style' => "aspect-ratio: $record->thumbnail_width / $record->thumbnail_height",
                         ]),
