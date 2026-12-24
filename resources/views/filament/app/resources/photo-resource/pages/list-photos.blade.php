@@ -16,7 +16,8 @@
                          width="{{ $photo['thumbnail_width'] }}"
                          height="{{ $photo['thumbnail_height'] }}"
                          alt="{{ $photo['name'] }}"
-                         loading="lazy">
+                         loading="lazy"
+                         onerror="this.closest('.photo-item').style.display = 'none'">
                 </a>
             @endforeach
         </div>
@@ -58,6 +59,11 @@
             return 1;
         }
 
+        // Photos that failed before this script ran: only hidden so far, the grid would count them.
+        gallery.querySelectorAll('.photo-item').forEach((item) => {
+            if (item.style.display === 'none') item.remove();
+        });
+
         const ig = new MasonryInfiniteGrid(gallery, {
             gap: 12,
             column: getColumnCount(),
@@ -68,6 +74,22 @@
         });
 
         ig.renderItems();
+
+        // A photo that does not load (mostly gone from Flickr) leaves the grid, and the others close the gap.
+        // Together: a removed photo often comes with more by the same author.
+        const failed = new Set();
+        function removeIfFails(item) {
+            item.querySelector('img').addEventListener('error', () => {
+                failed.add(item);
+                if (failed.size > 1) return;
+                requestAnimationFrame(() => {
+                    // Through the grid, not from the page: it fails on an element that is no longer there.
+                    if (gallery.isConnected) ig.syncItems(ig.getItems(true).filter(({ element }) => !failed.has(element)));
+                    failed.clear();
+                });
+            });
+        }
+        gallery.querySelectorAll('.photo-item').forEach(removeIfFails);
 
         // Update column count on breakpoint change
         breakpoints.forEach(([mq]) => {
@@ -104,6 +126,7 @@
         $wire.on('photos-loaded', ({ photos }) => {
             batchCount++;
             const elements = photos.map(createPhotoElement);
+            elements.forEach(removeIfFails);
             ig.append(elements, batchCount);
         });
     </script>
