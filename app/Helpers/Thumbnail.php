@@ -134,21 +134,26 @@ class Thumbnail
             return $path;
         }
 
-        $disk = Storage::disk('public');
-        $source = $disk->path($path);
-        $key = md5(implode('|', [$path, filemtime($source), filesize($source), $width, self::QUALITY]));
-        $target = self::DIRECTORY . "/$key.jpg";
-        if ($disk->exists($target)) {
-            // A preview's JPEG can be heavier than the WebP it was made from.
-            return $formats === null && filesize($disk->path($target)) > filesize($source) ? $path : $target;
-        }
-        if (self::isLight($source, $width, $formats) || (!self::$unhurried && self::secondsSpent() > self::SECONDS_PER_REQUEST)) {
-            return $path;
-        }
-
-        $mark = "thumbnail-tried:$key";
-        $start = microtime(true);
+        $start = null;
         try {
+            $disk = Storage::disk('public');
+            $source = $disk->path($path);
+            // Before a look for a copy: there may be one that was made for a preview, and a GIF would stand still in it.
+            if (self::isLight($source, $width, $formats)) {
+                return $path;
+            }
+            $key = md5(implode('|', [$path, filemtime($source), filesize($source), $width, self::QUALITY]));
+            $target = self::DIRECTORY . "/$key.jpg";
+            if ($disk->exists($target)) {
+                // A preview's JPEG can be heavier than the WebP it was made from.
+                return $formats === null && filesize($disk->path($target)) > filesize($source) ? $path : $target;
+            }
+            if (!self::$unhurried && self::secondsSpent() > self::SECONDS_PER_REQUEST) {
+                return $path;
+            }
+
+            $start = microtime(true);
+            $mark = "thumbnail-tried:$key";
             // Marked before the attempt, so that a crash (memory, a time limit) can't come back on every visit. The mark
             // stays for a day when there is no copy. Visitors who come while the copy is being made get the original.
             $isFirst = Cache::add($mark, true, now()->addDay());
@@ -163,7 +168,9 @@ class Thumbnail
 
             return $path;
         } finally {
-            app()->instance(self::class . '.seconds', self::secondsSpent() + microtime(true) - $start);
+            if ($start !== null) {
+                app()->instance(self::class . '.seconds', self::secondsSpent() + microtime(true) - $start);
+            }
         }
     }
 
@@ -173,9 +180,13 @@ class Thumbnail
         return app()->bound(self::class . '.seconds') ? app(self::class . '.seconds') : 0.0;
     }
 
+    /**
+     * A plain look at the file. The disk's exists() throws on invisible characters, line breaks and broken UTF-8, which
+     * an address in a text can hold, and also takes a folder or a path with backslashes for a file.
+     */
     private static function exists(?string $path): bool
     {
-        return filled($path) && Storage::disk('public')->exists($path);
+        return filled($path) && is_file(Storage::disk('public')->path($path));
     }
 
     /** Whether the original can be shown itself: a copy that wide would save little. */

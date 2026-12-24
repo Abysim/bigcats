@@ -10,7 +10,9 @@ use App\Models\Tag;
 use App\Models\TagType;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\TestCase;
 
 /** Every page shows its photos in copies of the size the place needs. */
@@ -114,6 +116,53 @@ class PagePhotosTest extends TestCase
             ['articles/lion.jpg', self::NAME],
             ContentImages::paths('<img src="/storage/articles/lion.jpg"><img src="/storage/articles/lion.jpg"><img src="/storage/news/' . rawurlencode(basename(self::NAME)) . '">'),
         );
+    }
+
+    public function test_a_broken_address_in_a_text_breaks_nothing(): void
+    {
+        $this->disk->makeDirectory('news/folder');
+        $sources = [
+            "/storage/news/a\u{200B}.jpg", '/storage/news/a&#8203;.jpg', '/storage/news/a%E2%80%8B.jpg', // invisible
+            "/storage/news/a\n.jpg", '/storage/news/a%0A.jpg', '/storage/news/a%00.jpg',
+            '/storage/news/%94%AE%E2%AE.jpg', // not UTF-8
+            '/storage/articles\lion.jpg', '/storage/news/folder', '/storage/news/', '/storage/',
+        ];
+        $content = implode('', array_map(fn (string $src): string => "<img src=\"$src\">", $sources));
+        $this->assertSame($content, ContentImages::shrink($content));
+        $this->assertSame([], ContentImages::paths("<img src=\"/storage/articles/\x94.jpg\">"));
+
+        $news = $this->news(['content' => $content]);
+        Exceptions::fake();
+        $this->get($news->getUrl())->assertOk();
+        $this->get('/news.xml')->assertOk();
+        $this->artisan('thumbnails:make')->assertSuccessful();
+        Exceptions::assertNotReported(fn (RuntimeException $e): bool => str_contains($e->getMessage(), 'No thumbnail'));
+    }
+
+    public function test_only_the_src_attribute_changes(): void
+    {
+        $this->assertMatchesRegularExpression(
+            '#^<img alt="see src=\'/storage/articles/lion\.jpg\' there" src="\S+/thumbnails/\w+\.jpg" srcset="[^"]+" sizes="[^"]+">$#',
+            ContentImages::shrink('<img alt="see src=\'/storage/articles/lion.jpg\' there" src="/storage/articles/lion.jpg">'),
+        );
+        $foreign = '<img src="https://example.com/resize/' . config('app.url') . '/storage/articles/lion.jpg">';
+        $this->assertSame($foreign, ContentImages::shrink($foreign));
+    }
+
+    public function test_an_animated_gif_keeps_moving_on_the_page(): void
+    {
+        $stream = fopen('php://temp', 'r+b');
+        imagegif(imagecreatetruecolor(1400, 800), $stream);
+        $this->disk->put('news/a.gif', str_pad(stream_get_contents($stream, offset: 0), 2 * 1024 * 1024, "\0"));
+        $news = $this->news(['image' => 'news/a.gif', 'content' => '<img alt="Inline" src="/storage/news/a.gif">']);
+
+        foreach ([1, 2] as $visit) { // the first one makes the preview
+            $html = $this->get($news->getUrl())->assertOk()->getContent();
+            foreach (['alt="Caption"', 'alt="Inline"'] as $alt) {
+                $this->assertStringContainsString('/storage/news/a.gif"', $this->images($html, $alt)[0], "visit $visit");
+            }
+            $this->assertMatchesRegularExpression('#<meta property="og:image" content="[^"]+/thumbnails/\w+\.jpg">#', $html);
+        }
     }
 
     public function test_the_command_makes_the_copies_that_the_pages_need(): void

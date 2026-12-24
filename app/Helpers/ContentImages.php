@@ -10,7 +10,8 @@ class ContentImages
 {
     private const IMG = '/<img\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/iu';
 
-    private const SRC = '/(?<=\s)src\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/iu';
+    /** From the tag's start, over whole quoted values, so that a "src=" inside an alt isn't taken for the attribute. */
+    private const SRC = '/^<img\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*?\s\Ksrc\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/iu';
 
     /** Only the img tags change: a link around a photo still opens the original. */
     public static function shrink(string $html): string
@@ -26,7 +27,7 @@ class ContentImages
 
         return array_values(array_unique(array_filter(array_map(
             fn (string $tag): ?string => preg_match(self::SRC, $tag, $src) ? self::path($src) : null,
-            $tags[0],
+            $tags[0] ?? [], // text that isn't valid UTF-8 has none
         ))));
     }
 
@@ -59,7 +60,7 @@ class ContentImages
     private static function path(array $src): ?string
     {
         $url = html_entity_decode($src[2] ?? $src[1], ENT_QUOTES | ENT_HTML5);
-        $url = Str::before(Str::after($url, rtrim((string) config('app.url'), '/')), '?');
+        $url = Str::before(Str::chopStart($url, rtrim((string) config('app.url'), '/')), '?');
         if (!str_starts_with($url, '/storage/')) {
             return null;
         }
