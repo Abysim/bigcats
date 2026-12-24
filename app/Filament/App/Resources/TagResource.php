@@ -3,6 +3,7 @@
 namespace App\Filament\App\Resources;
 
 use App\Filament\App\Resources\TagResource\Pages;
+use App\Helpers\Thumbnail;
 use App\Models\News;
 use Filament\Resources\Resource;
 use Filament\Support\Enums\FontWeight;
@@ -38,6 +39,7 @@ class TagResource extends Resource
             ->columns([
                 Split::make([
                     ImageColumn::make('image')
+                        ->getStateUsing(fn (News $record): ?string => Thumbnail::path($record->image, Thumbnail::LIST))
                         ->width(160)
                         ->height(120)
                         ->extraImgAttributes(fn (News $record): array => ['alt' => addslashes($record->image_caption)])

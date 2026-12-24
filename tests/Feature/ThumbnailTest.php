@@ -62,7 +62,7 @@ class ThumbnailTest extends TestCase
             imagealphablending($image, false);
             imagesavealpha($image, true);
             imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
-            $this->disk->put("articles/a.$extension", $this->bytes(fn ($stream) => $save($image, $stream)));
+            $this->disk->put("articles/a.$extension", $this->heavy($this->bytes(fn ($stream) => $save($image, $stream))));
 
             $path = Thumbnail::path("articles/a.$extension");
 
@@ -102,14 +102,14 @@ class ThumbnailTest extends TestCase
         ];
     }
 
-    public function test_a_turned_photo_that_shows_narrow_is_left_as_it_is(): void
+    public function test_a_turned_photo_that_shows_narrow_keeps_its_width(): void
     {
         if (!function_exists('exif_read_data')) {
             $this->markTestSkipped('No exif extension.');
         }
         $this->putWithOrientation('articles/narrow.jpg', imagecreatetruecolor(1200, 900), 6);
 
-        $this->assertSame('articles/narrow.jpg', Thumbnail::path('articles/narrow.jpg'));
+        $this->assertSame([900, 1200], $this->dimensions(Thumbnail::path('articles/narrow.jpg')));
     }
 
     public function test_a_large_photo_that_may_not_fit_in_memory_is_not_opened(): void
@@ -143,6 +143,28 @@ class ThumbnailTest extends TestCase
         Exceptions::assertReported(fn (RuntimeException $e): bool => str_contains($e->getMessage(), 'not enough memory'));
     }
 
+    public function test_a_png_is_decoded_into_memory_of_its_own(): void
+    {
+        Exceptions::fake();
+        $this->disk->put('articles/big.png', $this->heavy($this->bytes(fn ($stream) => imagepng(imagecreatetruecolor(3000, 2000), $stream))));
+
+        // The open picture and its copy take 26 MB, the buffer 23 MB, and 12 MB stay free.
+        $path = $this->withFreeMemory(50, fn () => Thumbnail::path('articles/big.png'));
+
+        $this->assertSame('articles/big.png', $path);
+        Exceptions::assertReported(fn (RuntimeException $e): bool => str_contains($e->getMessage(), 'not enough memory'));
+    }
+
+    public function test_the_page_opens_when_the_cache_does_not_work(): void
+    {
+        Exceptions::fake();
+        $this->disk->put('articles/lion.jpg', $this->image(2048, 1365));
+        Cache::shouldReceive('add')->andThrow(new RuntimeException('no database'));
+
+        $this->assertSame('articles/lion.jpg', Thumbnail::path('articles/lion.jpg'));
+        Exceptions::assertReported(fn (RuntimeException $e): bool => str_contains($e->getMessage(), 'no database'));
+    }
+
     public function test_an_attempt_is_marked_until_it_succeeds(): void
     {
         $this->disk->put('articles/lion.jpg', $this->image(2048, 1365));
@@ -166,7 +188,7 @@ class ThumbnailTest extends TestCase
     public function test_the_original_stays_when_a_copy_is_not_needed_or_not_possible(): void
     {
         Exceptions::fake();
-        $this->disk->put('articles/small.jpg', $this->image(900, 600));
+        $this->disk->put('articles/small.jpg', $this->bytes(fn ($stream) => imagejpeg(imagecreatetruecolor(900, 600), $stream)));
 
         $this->assertNull(Thumbnail::path(null));
         $this->assertSame('articles/missing.jpg', Thumbnail::path('articles/missing.jpg'));
@@ -174,13 +196,113 @@ class ThumbnailTest extends TestCase
         Exceptions::assertNothingReported();
 
         // A broken file is reported once, not on every visit.
-        $this->disk->put('articles/broken.jpg', substr($this->image(2048, 1365), 0, 200));
+        $this->disk->put('articles/broken.jpg', $this->heavy(substr($this->image(2048, 1365), 0, 200)));
         $this->disk->put('articles/text.jpg', 'not an image');
         foreach (['articles/broken.jpg', 'articles/broken.jpg', 'articles/text.jpg', 'articles/text.jpg'] as $path) {
             $this->assertSame($path, Thumbnail::path($path));
         }
         Exceptions::assertReportedCount(2);
         $this->assertSame([], $this->disk->allFiles(Thumbnail::DIRECTORY));
+    }
+
+    public function test_each_place_gets_its_width(): void
+    {
+        $this->disk->put('news/a.jpg', $this->image(2048, 1365));
+
+        foreach ([Thumbnail::LIST => 480, Thumbnail::WIDGET => 640, Thumbnail::CARD => 960, Thumbnail::MAIN => 1200, Thumbnail::LARGE => 1600] as $width => $expected) {
+            $this->assertSame($expected, $this->dimensions(Thumbnail::path('news/a.jpg', $width))[0]);
+        }
+        $this->assertCount(5, $this->disk->allFiles(Thumbnail::DIRECTORY));
+    }
+
+    public function test_an_image_is_copied_for_its_weight_not_only_for_its_width(): void
+    {
+        $plain = $this->bytes(fn ($stream) => imagejpeg(imagecreatetruecolor(1300, 800), $stream));
+        $this->disk->put('news/light.jpg', $plain); // wider than the copy, but there is nothing to save
+        $this->disk->put('news/heavy.png', $this->heavy($this->bytes(fn ($stream) => imagepng(imagecreatetruecolor(700, 500), $stream))));
+
+        $this->assertSame('news/light.jpg', Thumbnail::path('news/light.jpg', Thumbnail::MAIN));
+        $this->assertSame([700, 500], $this->dimensions(Thumbnail::path('news/heavy.png', Thumbnail::MAIN)));
+    }
+
+    public function test_a_copy_that_saves_nothing_is_not_kept(): void
+    {
+        Exceptions::fake();
+        // Noise at a low quality: over the light weight for its size, and a copy of a better quality is heavier still.
+        mt_srand(1);
+        $image = imagecreatetruecolor(400, 300);
+        for ($x = 0; $x < 400; $x++) {
+            for ($y = 0; $y < 300; $y++) {
+                imagesetpixel($image, $x, $y, mt_rand(0, 0xFFFFFF));
+            }
+        }
+        $this->disk->put('news/noise.jpg', $this->bytes(fn ($stream) => imagejpeg($image, $stream, 30)));
+        $this->assertGreaterThan(400 * 300 / 4, $this->disk->size('news/noise.jpg'));
+
+        $this->assertSame('news/noise.jpg', Thumbnail::path('news/noise.jpg'));
+        $this->assertSame([], $this->disk->allFiles(Thumbnail::DIRECTORY));
+        Exceptions::assertNothingReported();
+    }
+
+    public function test_a_gif_stays_as_it_may_be_animated_but_a_preview_is_a_jpeg(): void
+    {
+        $gif = $this->heavy($this->bytes(fn ($stream) => imagegif(imagecreatetruecolor(1400, 800), $stream)));
+        $this->disk->put('news/a.gif', $gif);
+        $webp = $this->bytes(fn ($stream) => imagewebp(imagecreatetruecolor(800, 500), $stream));
+        $this->disk->put('news/light.webp', $webp);
+        $this->disk->put('news/light.jpg', $this->bytes(fn ($stream) => imagejpeg(imagecreatetruecolor(800, 500), $stream)));
+
+        $this->assertSame('news/a.gif', Thumbnail::path('news/a.gif', Thumbnail::MAIN));
+        $this->assertSame('news/light.webp', Thumbnail::path('news/light.webp', Thumbnail::MAIN));
+
+        foreach (['news/a.gif' => [1200, 686], 'news/light.webp' => [800, 500]] as $path => $dimensions) {
+            $preview = Thumbnail::preview($path);
+            $this->assertSame($dimensions, $this->dimensions($preview));
+            $this->assertSame(IMAGETYPE_JPEG, getimagesize($this->disk->path($preview))[2]);
+        }
+        $this->assertSame('news/light.jpg', Thumbnail::preview('news/light.jpg'));
+        // The page itself keeps the lighter WebP, though there is a copy now.
+        $this->assertSame('news/light.webp', Thumbnail::path('news/light.webp', Thumbnail::MAIN));
+    }
+
+    public function test_a_main_photo_offers_its_copies_and_a_smaller_original_as_the_largest(): void
+    {
+        $this->disk->put('news/a.jpg', $this->image(2048, 1365));
+        // Light for 1200 px and more, heavy for 640 px. The name would break a srcset.
+        $light = str_pad($this->bytes(fn ($stream) => imagejpeg(imagecreatetruecolor(1280, 853), $stream)), 150_000, "\0");
+        $this->disk->put('news/Фото, 1 [1].jpg', $light);
+        $this->disk->put('news/small.jpg', $this->bytes(fn ($stream) => imagejpeg(imagecreatetruecolor(500, 300), $stream)));
+
+        $attributes = Thumbnail::mainAttributes('news/a.jpg');
+        $this->assertSame(Thumbnail::MAIN_SIZES, $attributes['sizes']);
+        $this->assertMatchesRegularExpression('#^\S+/thumbnails/\w+\.jpg 640w, \S+/thumbnails/\w+\.jpg 1200w, \S+/thumbnails/\w+\.jpg 1600w$#', $attributes['srcset']);
+        $this->assertMatchesRegularExpression(
+            '#^\S+/thumbnails/\w+\.jpg 640w, \S+/news/%D0%A4%D0%BE%D1%82%D0%BE%2C%201%20%5B1%5D\.jpg 1280w$#',
+            Thumbnail::mainAttributes('news/Фото, 1 [1].jpg')['srcset'],
+        );
+        $this->disk->put('news/narrow.png', $this->heavy($this->bytes(fn ($stream) => imagepng(imagecreatetruecolor(800, 500), $stream))));
+        $copies = count($this->disk->allFiles(Thumbnail::DIRECTORY));
+        $this->assertStringEndsWith(' 800w', Thumbnail::mainAttributes('news/narrow.png')['srcset']);
+        $this->assertCount($copies + 2, $this->disk->allFiles(Thumbnail::DIRECTORY)); // no second copy 800 px wide
+
+        foreach (['news/small.jpg', 'news/missing.jpg', null] as $path) {
+            $this->assertSame([], Thumbnail::mainAttributes($path));
+        }
+    }
+
+    public function test_a_page_stops_making_copies_after_a_while(): void
+    {
+        $this->disk->put('news/a.jpg', $this->image(2048, 1365));
+        $this->disk->put('news/b.jpg', $this->image(2048, 1365) . '.');
+        $copy = Thumbnail::path('news/a.jpg');
+        $this->app->instance(Thumbnail::class . '.seconds', 60.0);
+
+        $this->assertSame($copy, Thumbnail::path('news/a.jpg'));
+        $this->assertSame('news/b.jpg', Thumbnail::path('news/b.jpg'));
+        // The command goes on, and the next request too.
+        $this->assertStringStartsWith('thumbnails/', Thumbnail::unhurried(fn () => Thumbnail::path('news/b.jpg', Thumbnail::LIST)));
+        $this->app->forgetInstance(Thumbnail::class . '.seconds');
+        $this->assertStringStartsWith('thumbnails/', Thumbnail::path('news/b.jpg'));
     }
 
     /** Runs the callback with a memory_limit that leaves it that many MB. */
@@ -203,9 +325,16 @@ class ThumbnailTest extends TestCase
         $tiff = "II*\0" . pack('V', 8) . pack('v', 1) . pack('vvVvv', 0x0112, 3, 1, $orientation, 0) . pack('V', 0);
         $segment = "\xFF\xE1" . pack('n', strlen($tiff) + 8) . "Exif\0\0" . $tiff;
         $jpeg = $this->bytes(fn ($stream) => imagejpeg($image, $stream, 90));
-        $this->disk->put($path, substr($jpeg, 0, 2) . $segment . substr($jpeg, 2));
+        $this->disk->put($path, $this->heavy(substr($jpeg, 0, 2) . $segment . substr($jpeg, 2)));
     }
 
+    /** The tests' pictures are too plain to weigh much. Zeros after the end don't disturb what reads the image. */
+    private function heavy(string $image): string
+    {
+        return str_pad($image, 2 * 1024 * 1024, "\0");
+    }
+
+    /** A picture that is heavy for its size. */
     private function image(int $width, int $height): string
     {
         $image = imagecreatetruecolor($width, $height);
@@ -213,7 +342,7 @@ class ThumbnailTest extends TestCase
             imagefilledellipse($image, ($i * 97) % $width, ($i * 61) % $height, 200, 200, ($i * 7919 * 4093) & 0xFFFFFF);
         }
 
-        return $this->bytes(fn ($stream) => imagejpeg($image, $stream, 90));
+        return $this->heavy($this->bytes(fn ($stream) => imagejpeg($image, $stream, 90)));
     }
 
     private function bytes(callable $save): string

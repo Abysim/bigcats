@@ -36,7 +36,7 @@ class SpeciesArticles extends BaseWidget
             ->columns([
                 Stack::make([
                     ImageColumn::make('image')
-                        ->getStateUsing(fn (Article $record): ?string => Thumbnail::path($record->image))
+                        ->getStateUsing(fn (Article $record): ?string => Thumbnail::path($record->image, Thumbnail::CARD))
                         ->width('100%')
                         ->height('auto')
                         ->extraImgAttributes(fn (Article $record): array => [

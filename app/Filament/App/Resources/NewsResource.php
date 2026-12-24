@@ -3,7 +3,9 @@
 namespace App\Filament\App\Resources;
 
 use App\Filament\App\Resources\NewsResource\Pages;
+use App\Helpers\ContentImages;
 use App\Helpers\SourceLink;
+use App\Helpers\Thumbnail;
 use App\Models\News;
 use Filament\Infolists;
 use Filament\Infolists\Components\Section;
@@ -43,6 +45,7 @@ class NewsResource extends Resource
             ->columns([
                 Split::make([
                     ImageColumn::make('image')
+                        ->getStateUsing(fn (News $record): ?string => Thumbnail::path($record->image, Thumbnail::LIST))
                         ->width(160)
                         ->height(120)
                         ->extraImgAttributes(fn (News $record): array => ['alt' => addslashes($record->image_caption)])
@@ -103,14 +106,16 @@ class NewsResource extends Resource
                                 ->inlineLabel(),
                         ]),
                         Infolists\Components\ImageEntry::make('image')
+                            ->getStateUsing(fn (News $record): ?string => Thumbnail::path($record->image, Thumbnail::MAIN))
                             ->extraImgAttributes(fn (News $record): array => [
                                 'alt' => addslashes($record->image_caption),
+                                ...Thumbnail::mainAttributes($record->image),
                             ])
                             ->width('100%')
                             ->height('auto')
                             ->hiddenLabel(),
                         Infolists\Components\TextEntry::make('content')
-                            ->formatStateUsing(fn (string $state): HtmlString => new HtmlString($state))
+                            ->formatStateUsing(fn (string $state): HtmlString => new HtmlString(ContentImages::shrink($state)))
                             ->size(TextEntrySize::Medium)
                             ->prose()
                             ->hiddenLabel(),

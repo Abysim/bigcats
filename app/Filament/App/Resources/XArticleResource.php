@@ -3,7 +3,9 @@
 namespace App\Filament\App\Resources;
 
 use App\Filament\App\Resources\ArticleResource\Pages;
+use App\Helpers\ContentImages;
 use App\Helpers\SourceLink;
+use App\Helpers\Thumbnail;
 use App\Models\Article;
 use Filament\Infolists;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -34,8 +36,10 @@ class XArticleResource extends Resource
                 Section::make()
                     ->schema([
                         Infolists\Components\ImageEntry::make('image')
+                            ->getStateUsing(fn (Article $record): ?string => Thumbnail::path($record->image, Thumbnail::MAIN))
                             ->extraImgAttributes(fn (Article $record): array => [
                                 'alt' => addslashes($record->image_caption),
+                                ...Thumbnail::mainAttributes($record->image),
                             ])
                             ->width('100%')
                             ->height('auto')
@@ -48,7 +52,7 @@ class XArticleResource extends Resource
                             ->visible(fn (Article $record): bool => filled($record->image_caption))
                             ->hiddenLabel(),
                         Infolists\Components\TextEntry::make('content')
-                            ->formatStateUsing(fn (string $state): HtmlString => new HtmlString($state))
+                            ->formatStateUsing(fn (string $state): HtmlString => new HtmlString(ContentImages::shrink($state)))
                             ->size(TextEntrySize::Medium)
                             ->prose()
                             ->hiddenLabel(),
@@ -73,6 +77,7 @@ class XArticleResource extends Resource
         return RepeatableEntry::make('featuredChildren')
             ->schema([
                 Infolists\Components\ImageEntry::make('image')
+                    ->getStateUsing(fn (Article $record): ?string => Thumbnail::path($record->image, Thumbnail::CARD))
                     ->width('100%')
                     ->height('auto')
                     ->extraImgAttributes(fn (Article $record): array => [

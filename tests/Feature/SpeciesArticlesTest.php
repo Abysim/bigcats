@@ -66,6 +66,7 @@ class SpeciesArticlesTest extends TestCase
         $disk = Storage::fake('public');
         $disk->put('articles/lion.jpg', '');
         imagejpeg(imagecreatetruecolor(2048, 1365), $disk->path('articles/lion.jpg'));
+        $disk->append('articles/lion.jpg', str_repeat("\0", 2 * 1024 * 1024)); // as heavy as a real photo
         $this->article('lion', $this->root, ['title' => 'Лев', 'image' => 'articles/lion.jpg']);
 
         $html = $this->get($this->news($this->lion)->getUrl())->assertOk()->getContent();
