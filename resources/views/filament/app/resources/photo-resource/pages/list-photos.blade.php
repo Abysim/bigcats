@@ -16,7 +16,8 @@
                          width="{{ $photo['thumbnail_width'] }}"
                          height="{{ $photo['thumbnail_height'] }}"
                          alt="{{ $photo['name'] }}"
-                         loading="lazy">
+                         loading="lazy"
+                         onerror="this.closest('.photo-item').style.display = 'none'">
                 </a>
             @endforeach
         </div>
@@ -58,6 +59,16 @@
             return 1;
         }
 
+        // Photos in a row that failed, with none loaded in between.
+        let failures = 0;
+
+        // Photos that failed before this script ran: only hidden so far, the grid would count them.
+        gallery.querySelectorAll('.photo-item').forEach((item) => {
+            if (item.style.display !== 'none') return;
+            item.remove();
+            failures++;
+        });
+
         const ig = new MasonryInfiniteGrid(gallery, {
             gap: 12,
             column: getColumnCount(),
@@ -69,11 +80,33 @@
 
         ig.renderItems();
 
+        // A photo that does not load (mostly gone from Flickr) leaves the grid, and the others close the gap.
+        // After three batches without a single photo, Flickr itself must be out of reach: the rest keep their
+        // places, or the page would stay short and pull batch after batch by itself.
+        const MAX_FAILURES = 144;
+        const failed = new Set();
+        function removeIfFails(item) {
+            const img = item.querySelector('img');
+            img.onerror = null;
+            img.addEventListener('load', () => failures = 0);
+            img.addEventListener('error', () => {
+                if (++failures > MAX_FAILURES) return;
+                failed.add(item);
+                if (failed.size > 1) return;
+                requestAnimationFrame(() => {
+                    // Through the grid, not from the page: it fails on an element that is no longer there.
+                    if (gallery.isConnected) ig.syncItems(ig.getItems(true).filter(({ element }) => !failed.has(element)));
+                    failed.clear();
+                });
+            });
+        }
+        gallery.querySelectorAll('.photo-item').forEach(removeIfFails);
+
         // Update column count on breakpoint change
         breakpoints.forEach(([mq]) => {
             mq.addEventListener('change', () => {
                 if (!gallery.isConnected) return;
-                ig.setOptions({ column: getColumnCount() });
+                ig.column = getColumnCount();
                 ig.renderItems();
             });
         });
@@ -104,6 +137,7 @@
         $wire.on('photos-loaded', ({ photos }) => {
             batchCount++;
             const elements = photos.map(createPhotoElement);
+            elements.forEach(removeIfFails);
             ig.append(elements, batchCount);
         });
     </script>

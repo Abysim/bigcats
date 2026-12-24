@@ -19,6 +19,7 @@ Solo task list for the BigCats project. Newest items at the top of each section.
 ## Done
 <!-- Completed items, most recent first. Trim periodically. -->
 
+- Photo gallery (`/photos`): a photo that does not load, mostly one gone from Flickr, is left out and the others close the gap, both among the first photos and among those loaded on scroll. The species galleries already did this. After 144 failures in a row (Flickr out of reach) the rest keep their places, so that the page does not load batch after batch by itself. The number of columns now follows the width when a phone is turned or a window is resized
 - `php artisan photos:gone` (also in the MCP artisan tool): asks Flickr about every published gallery photo and lists those that are gone, with links; changes no photo. Slow on purpose (about an hour), goes on from where it stopped, and counts a photo as gone only on a clear answer
 - "Фото цього виду" gallery below the news on root species article pages: published photos with the species' tags (the same tags as the news widget's), each with its author and a link to Flickr. As many photos as fit beside the text (2-24), counted by their heights; a photo that does not load is hidden; the choice changes once a day. Photos also tagged with another species' article (a caracal tagged as a lynx) are used only when the others are too few. The widgets in the right column now stand one under another, without the spare height between them
 - Locked the properties of the public pages and widgets; `WidgetPropertiesTest` checks that new ones are locked too
