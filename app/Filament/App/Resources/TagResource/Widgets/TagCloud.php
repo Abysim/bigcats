@@ -24,12 +24,7 @@ class TagCloud extends Widget
 
     public function getTags()
     {
-        $tags = Tag::query()
-            ->whereHas($this->relation)
-            ->withCount($this->relation)
-            ->orderBy('type_id')
-            ->orderBy('name')
-            ->get();
+        $tags = Tag::query()->cloud($this->relation)->get();
 
         $maxCount = $tags->max($this->relation . '_count');
         $minCount = $tags->min($this->relation . '_count');

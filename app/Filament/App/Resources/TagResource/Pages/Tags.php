@@ -28,10 +28,7 @@ class Tags extends Page
     /** The first tags of the cloud, in its order. */
     protected function getSEODescription(string $header): ?string
     {
-        return Description::fromNames(
-            $header,
-            Tag::query()->whereHas('news')->orderBy('type_id')->orderBy('name')->limit(30)->pluck('name'),
-        );
+        return Description::fromNames($header, Tag::query()->cloud()->limit(30)->pluck('name'));
     }
 
     protected function getHeaderWidgets(): array

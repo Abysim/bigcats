@@ -42,9 +42,7 @@ class SitemapGenerateCommand extends Command
             ->add(Url::create('/news')->setLastModificationDate($lastUpdateDate))
             ->add(News::where(['is_published' => true, 'is_original' => true])->orderBy('date', 'desc')->get())
             ->add($publishedArticles->values()->all())
-            ->add(Tag::whereHas('news', function ($query) {
-                $query->where(['is_published' => true]);
-            })->withCount('news')->having('news_count', '>', 4)->orderByDesc('news_count')->get())
+            ->add(Tag::published()->having('news_count', '>', 4)->orderByDesc('news_count')->get())
             ->writeToFile(public_path('sitemap.xml'));
 
         Log::info('Sitemap generated: ' . $lastUpdateDate);
