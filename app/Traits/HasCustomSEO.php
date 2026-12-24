@@ -17,9 +17,10 @@ trait HasCustomSEO
     protected function generateCanonicalUrl(): string
     {
         $canonicalUrl = url()->current();
-        $pageParam = request()->query('page', 0);
-        if ($pageParam > 1) {
-            $canonicalUrl .= '?page=' . $pageParam;
+        // False for anything but a whole number: ?page[]=2, ?page=abc.
+        $page = filter_var(request()->query('page'), FILTER_VALIDATE_INT);
+        if ($page > 1) {
+            $canonicalUrl .= '?page=' . $page;
         }
         return $canonicalUrl;
     }

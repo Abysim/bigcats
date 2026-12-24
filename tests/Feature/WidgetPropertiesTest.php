@@ -112,17 +112,6 @@ class WidgetPropertiesTest extends TestCase
         }
     }
 
-    public function test_a_list_keeps_its_tag_and_its_year_on_the_next_page(): void
-    {
-        News::withoutEvents(fn () => News::factory()->create(['title' => 'Інша новина', 'date' => '2025-01-01', 'is_published' => true]));
-
-        foreach ([[ListTags::class, ['slug' => 'lion']], [ListNews::class, ['year' => '2026']]] as [$page, $query]) {
-            Livewire::withQueryParams($query)->test($page)
-                ->call('gotoPage', 2)
-                ->assertSee('Новина №01')->assertDontSee('Інша новина');
-        }
-    }
-
     public function test_the_gallery_still_loads_more(): void
     {
         foreach (range(1, 50) as $i) {

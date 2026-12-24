@@ -1,10 +1,13 @@
 <?php
 
+use App\Helpers\ErrorPage;
 use App\Http\Middleware\HttpRedirectMiddleware;
 use App\Http\Middleware\VerifyApiToken;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->registered(fn ($app) => $app->usePublicPath(path: realpath(base_path('public_html'))))
@@ -17,7 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->append(HttpRedirectMiddleware::class);
         $middleware->alias(['api.token' => VerifyApiToken::class]);
+        // Filament's download routes for exports and imports send guests to a "login" route, which the site doesn't have.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('filament/*') ? route('filament.admin.auth.login') : null);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->render(fn (HttpExceptionInterface $e, Request $request) => ErrorPage::render($e, $request));
     })->create();

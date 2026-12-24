@@ -3,17 +3,17 @@
 namespace App\Filament\App\Resources\NewsResource\Pages;
 
 use App\Filament\App\Resources\NewsResource;
+use App\Filament\App\Resources\Pages\PlainListRecords;
 use App\Filament\App\Resources\TagResource\Widgets\TagCloud;
 use App\Helpers\Description;
 use App\Traits\HasCustomSEO;
-use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Livewire\Attributes\Locked;
 
-class ListNews extends ListRecords
+class ListNews extends PlainListRecords
 {
     use HasCustomSEO;
 
@@ -30,14 +30,26 @@ class ListNews extends ListRecords
 
     public function mount(): void
     {
+        // Only from the path: request('year') would take ?year[]=1 first.
+        $this->yearSlug = request()->route('year') ?? '';
+        $this->monthSlug = request()->route('month') ?? '';
+        $this->daySlug = request()->route('day') ?? '';
+        abort_unless($this->isDate(), 404);
+
         parent::mount(); // Call parent mount method if needed
-        $this->yearSlug = request('year', '');
-        $this->monthSlug = request('month', '');
-        $this->daySlug = request('day', '');
 
         FilamentView::registerRenderHook(
             PanelsRenderHook::HEAD_START,
             fn() => '<link rel="alternate" type="application/rss+xml" title="Новини" href="' . asset('news.xml') . '">'
+        );
+    }
+
+    /** Whether there can be news for it: a year, a month or a day written as in the news' addresses (2026/02/09). */
+    private function isDate(): bool
+    {
+        return $this->yearSlug === '' || (
+            preg_match('~^\d{4}(/\d\d){0,2}\z~', rtrim("$this->yearSlug/$this->monthSlug/$this->daySlug", '/'))
+            && checkdate((int) ($this->monthSlug ?: 1), (int) ($this->daySlug ?: 1), (int) $this->yearSlug)
         );
     }
 

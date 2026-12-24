@@ -5,7 +5,6 @@ namespace App\Providers\Filament;
 use App\Filament\App\Resources\NewsResource;
 use App\Filament\App\Resources\PhotoResource;
 use App\Models\Article;
-use Cmsmaxinc\FilamentErrorPages\FilamentErrorPagesPlugin;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationBuilder;
@@ -22,6 +21,7 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use MarcoGermani87\FilamentCookieConsent\FilamentCookieConsent;
 
@@ -52,6 +52,8 @@ class AppPanelProvider extends PanelProvider
                             ])
                     );
             })
+            // Addresses deeper than the articles': the 404 page needs the session and the rest of the panel's middleware.
+            ->routes(fn () => Route::fallback(fn () => abort(404)))
             ->discoverResources(in: app_path('Filament/App/Resources'), for: 'App\\Filament\\App\\Resources')
             ->discoverPages(in: app_path('Filament/App/Pages'), for: 'App\\Filament\\App\\Pages')
             ->discoverWidgets(in: app_path('Filament/App/Widgets'), for: 'App\\Filament\\App\\Widgets')
@@ -73,7 +75,6 @@ class AppPanelProvider extends PanelProvider
             ->darkModeBrandLogo(asset('images/full-logo-dark.png'))
             ->brandLogoHeight('3rem')
             ->plugins([
-                FilamentErrorPagesPlugin::make(),
                 FilamentCookieConsent::make(),
             ])
             ->topNavigation()

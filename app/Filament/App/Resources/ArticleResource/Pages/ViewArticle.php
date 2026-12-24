@@ -68,7 +68,7 @@ class ViewArticle extends ViewRecord
         $chain = [];
         $parentId = $frontpage->id;
         for ($i = 1; $i <= Article::MAX_DEPTH; $i++) {
-            $slug = request('slug' . $i, '');
+            $slug = request()->route('slug' . $i);
             if (empty($slug)) {
                 break;
             }

@@ -60,9 +60,9 @@ class ViewNews extends ViewRecord
     protected function resolveRecord(int | string $key): Model
     {
         return static::getModel()::query()
-            ->where('year', request('year'))
-            ->where('month', request('month'))
-            ->where('day', request('day'))
+            ->where('year', request()->route('year'))
+            ->where('month', request()->route('month'))
+            ->where('day', request()->route('day'))
             ->where('slug', $key)
             ->where('is_published', true)
             ->firstOrFail();
@@ -76,10 +76,11 @@ class ViewNews extends ViewRecord
             $link => $resource::getBreadcrumb(),
         ];
 
-        $breadcrumbs[$link . '/' . request('year')] = request('year');
-        $breadcrumbs[$link . '/' . request('year') . '/' . request('month')] =
-            Carbon::createFromFormat('d-m', '01-' . request('month'))->translatedFormat('F');
-        $breadcrumbs[$link . '/' . request('year') . '/' . request('month') . '/' . request('day')] = request('day');
+        // From the news, not from the address: a Livewire request has another one.
+        ['year' => $year, 'month' => $month, 'day' => $day] = $this->record;
+        $breadcrumbs["$link/$year"] = $year;
+        $breadcrumbs["$link/$year/$month"] = Carbon::createFromFormat('d-m', "01-$month")->translatedFormat('F');
+        $breadcrumbs["$link/$year/$month/$day"] = $day;
         $breadcrumbs[] = '';
 
         return $breadcrumbs;
