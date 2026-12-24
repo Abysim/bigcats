@@ -54,7 +54,10 @@ class SpeciesPhotosTest extends TestCase
         $this->assertStringContainsString('alt="Рись &quot;Р&quot; &lt;b&gt;"', $img[0]);
         $this->assertStringContainsString('title="Рись &quot;Р&quot; &lt;b&gt; 📷 Tom &amp; Co"', $img[0]);
         $this->assertStringContainsString('loading="lazy"', $img[0]);
-        $this->assertStringContainsString('aspect-ratio: 640 / 427', $img[0]);
+        // Its place is kept until it loads.
+        foreach (['width: 640px;', 'max-width: 100%;', 'aspect-ratio: 640 / 427;'] as $style) {
+            $this->assertStringContainsString($style, $img[0]);
+        }
         $this->assertStringContainsString("onerror=\"this.closest('.fi-ta-record').hidden = true;", html_entity_decode($img[0], ENT_QUOTES));
     }
 

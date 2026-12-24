@@ -39,15 +39,17 @@ class SpeciesPhotos extends BaseWidget
             ->columns([
                 Stack::make([
                     ImageColumn::make('thumbnail_url')
-                        ->width('100%')
+                        // Not 100%: Filament's wrapper is as wide as the photo, so that is nothing until it loads. This is
+                        // wider than any column here, and max-width brings it down to the column.
+                        ->width('640px')
                         ->height('auto')
                         ->extraImgAttributes(fn (Photo $record): array => [
                             'alt' => $record->name,
                             'title' => $record->name . ' 📷 ' . $record->author_name,
                             'loading' => 'lazy',
                             'onerror' => self::HIDE_BROKEN,
-                            // Keeps the photo's place until it loads.
-                            'style' => "aspect-ratio: $record->thumbnail_width / $record->thumbnail_height",
+                            // With the width, keeps the photo's place until it loads.
+                            'style' => "max-width: 100%; aspect-ratio: $record->thumbnail_width / $record->thumbnail_height",
                         ]),
                     TextColumn::make('author_name')
                         ->formatStateUsing(fn (string $state): string => '📷 ' . $state),
