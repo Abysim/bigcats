@@ -5,9 +5,11 @@ namespace App\Filament\App\Resources\TagResource\Widgets;
 use App\Filament\App\Resources\TagResource;
 use App\Models\Tag;
 use Filament\Widgets\Widget;
+use Livewire\Attributes\Locked;
 
 class TagCloud extends Widget
 {
+    #[Locked]
     public string $heading = 'Теґи';
 
     protected static string $view = 'filament.app.resources.tag-resource.widgets.tag-cloud';
@@ -16,10 +18,13 @@ class TagCloud extends Widget
 
     protected static bool $isLazy = false;
 
+    #[Locked]
     public string $relation = 'news';
 
+    #[Locked]
     public $minSize = 10;
 
+    #[Locked]
     public $maxSize = 40;
 
     public function getTags()

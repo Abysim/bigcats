@@ -11,6 +11,7 @@ use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Livewire\Attributes\Locked;
 
 class ListNews extends ListRecords
 {
@@ -18,10 +19,13 @@ class ListNews extends ListRecords
 
     protected static string $resource = NewsResource::class;
 
+    #[Locked]
     public string $yearSlug;
 
+    #[Locked]
     public string $monthSlug;
 
+    #[Locked]
     public string $daySlug;
 
     public function mount(): void

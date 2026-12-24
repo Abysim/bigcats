@@ -9,6 +9,7 @@ use Filament\Infolists\Infolist;
 use Filament\Resources\Pages\Page;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
+use Livewire\Attributes\Locked;
 
 class Frontpage extends Page
 {
@@ -18,6 +19,7 @@ class Frontpage extends Page
 
     protected static string $view = 'filament.app.resources.article-resource.pages.frontpage';
 
+    #[Locked]
     public ?Article $article = null;
 
     public function mount(): void

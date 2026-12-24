@@ -5,6 +5,7 @@ namespace App\Filament\App\Resources\PhotoResource\Pages;
 use App\Traits\HasCustomSEO;
 use Filament\Resources\Pages\Page;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 
 class ListPhotos extends Page
 {
@@ -20,10 +21,13 @@ class ListPhotos extends Page
 
     protected static string $view = 'filament.app.resources.photo-resource.pages.list-photos';
 
+    #[Locked]
     public ?string $cursorCreatedAt = null;
 
+    #[Locked]
     public ?int $cursorId = null;
 
+    #[Locked]
     public bool $hasMore = false;
 
     public function mount(): void

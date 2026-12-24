@@ -15,16 +15,20 @@ use Livewire\Attributes\Locked;
 
 class LatestNews extends BaseWidget
 {
+    #[Locked]
     public ?string $header = 'Останні новини';
 
+    #[Locked]
     public int $count = 10;
 
     /** Only news with at least one of these tags; null shows all news. */
     #[Locked]
     public ?array $tagIds = null;
 
+    #[Locked]
     public ?string $emptyHeading = null;
 
+    #[Locked]
     public array $grid = [
         'default' => 2,
         'md' => 3,

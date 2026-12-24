@@ -9,6 +9,7 @@ use App\Models\Tag;
 use App\Traits\HasCustomSEO;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Locked;
 use Throwable;
 
 class ListTags extends ListRecords
@@ -19,6 +20,7 @@ class ListTags extends ListRecords
 
     protected ?string $heading = 'Теґ';
 
+    #[Locked]
     public string $tagSlug;
 
     public function mount(): void
