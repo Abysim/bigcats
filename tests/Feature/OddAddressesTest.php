@@ -181,15 +181,42 @@ class OddAddressesTest extends TestCase
     {
         foreach (['/nope', '/tags/nope', '/a/b/c/d/e/f/g'] as $address) {
             $page = $this->get($address)->assertNotFound();
+            $this->assertHasLivewireOnce($page);
             $this->livewire($page, component: 'app.filament.app.pages.page-not-found-page')->assertOk();
             $this->livewire($page, component: 'filament.livewire.global-search')->assertOk();
         }
+    }
+
+    public function test_the_other_answers_of_the_error_page_have_the_scripts_too(): void
+    {
+        // First the 200, which gets them from Livewire: it remembers for the whole test that they were given out.
+        $this->assertHasLivewireOnce($this->get('/404', ['X-Livewire' => '1'])->assertOk());
+        $this->assertHasLivewireOnce($this->get('/404')->assertNotFound());
+        $this->assertHasLivewireOnce($this->get('/403')->assertForbidden());
+    }
+
+    public function test_the_month_has_its_name_on_the_last_day_of_a_month_too(): void
+    {
+        $this->travelTo('2026-12-31 12:00');
+        app()->setLocale('uk');
+
+        $this->get('/news/2026/02')->assertOk()->assertSee('лютий 2026')->assertDontSee('березень');
+        $this->get('/news/2026/02/01')->assertOk()->assertSee('1 лютого 2026')->assertDontSee('березень');
+        $this->get('/news/2026/02/01/news-1')->assertOk()->assertSee('лютий')->assertDontSee('березень');
     }
 
     public function test_a_broken_livewire_request_is_refused(): void
     {
         $this->post('/livewire/update')->assertNotFound();
         $this->postJson('/livewire/update')->assertNotFound();
+    }
+
+    /** Livewire's script (Alpine with it) and styles, which the menu and the search need. */
+    private function assertHasLivewireOnce(TestResponse $page): void
+    {
+        $html = $page->getContent();
+        $this->assertSame(1, preg_match_all('#<script[^>]+src="[^"]*/livewire(\.min)?\.js#', $html));
+        $this->assertSame(1, substr_count($html, '--livewire-progress-bar-color:'));
     }
 
     /** What the browser sends for the page's own component (or another one on it): a call of its method, or only a refresh. */

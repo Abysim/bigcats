@@ -86,7 +86,8 @@ class ListNews extends PlainListRecords
             $result .= $this->yearSlug;
         }
         if ($this->monthSlug) {
-            $result = Carbon::createFromFormat('m', $this->monthSlug)->translatedFormat('F') . ' ' . $result;
+            // Without the "!" the day is today's, and on the 31st February is March.
+            $result = Carbon::createFromFormat('!m', $this->monthSlug)->translatedFormat('F') . ' ' . $result;
         }
         if ($this->daySlug) {
             $result = Carbon::createFromFormat(
