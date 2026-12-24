@@ -40,7 +40,7 @@ class Description
             ->map(fn (?string $part): string => self::clean((string) $part))
             ->filter()
             // With a quote or a bracket at the end the sentence may be over inside it.
-            ->map(fn (string $part): string => preg_match('/[.!?…:;,\p{Pd}][»”"\')]*$/u', $part) ? $part : "$part.")
+            ->map(fn (string $part): string => preg_match('/[.!?…:;,\p{Pd}][»”“"\')]*$/u', $part) ? $part : "$part.")
             ->implode(' ');
 
         return $text === '' ? null : self::fit($text);
@@ -73,10 +73,10 @@ class Description
         )));
     }
 
-    /** One line without invisible characters or double spaces. */
+    /** One line without invisible characters or double spaces. The joiners stay: emoji are put together with them. */
     private static function clean(string $text): string
     {
-        $text = preg_replace(['/[\x{AD}\x{200B}-\x{200F}\x{2060}\x{FEFF}]+/u', '/[\s\p{Z}\p{Cc}]+/u'], ['', ' '], $text);
+        $text = preg_replace(['/[\x{AD}\x{200B}\x{200E}\x{200F}\x{2060}\x{FEFF}]+/u', '/[\s\p{Z}\p{Cc}]+/u'], ['', ' '], $text);
 
         return trim((string) $text);
     }
@@ -88,7 +88,9 @@ class Description
             return $text;
         }
 
-        preg_match_all('/[.!?…]+[»”"\')]*(?=\s[\p{Lu}\d«„“"(])/u', $text, $ends, PREG_OFFSET_CAPTURE);
+        // Up to the limit, and a space and a letter after it, which show that the sentence is over.
+        $text = Str::substr($text, 0, self::MAX + 2);
+        preg_match_all('/[.!?…]+[»”“"\')]*(?=\s[\p{Lu}\d«„“"(])/u', $text, $ends, PREG_OFFSET_CAPTURE);
         foreach (array_reverse($ends[0]) as [$end, $offset]) {
             $sentences = substr($text, 0, $offset + strlen($end));
             $length = Str::length($sentences);
@@ -116,10 +118,16 @@ class Description
         return $words . '…';
     }
 
-    /** Whether the text ends where its last sentence does, not on an abbreviation, an initial or inside a quotation. */
+    /** Whether the text ends where its last sentence does, not on an abbreviation, an initial or inside a quotation or brackets. */
     private static function isWhole(string $text): bool
     {
-        if (substr_count($text, '«') !== substr_count($text, '»')) {
+        if (
+            substr_count($text, '«') !== substr_count($text, '»')
+            || substr_count($text, '(') !== substr_count($text, ')')
+            // “ opens a quotation in English and closes one in Ukrainian („…“), so only the pairs count.
+            || substr_count($text, '"') % 2 !== 0
+            || preg_match_all('/[„“”]/u', $text) % 2 !== 0
+        ) {
             return false;
         }
         if (!preg_match('/([\p{L}\d\'’ʼ-]+)\.$/u', $text, $word)) {

@@ -55,6 +55,27 @@ class DescriptionTest extends TestCase
                 "<p>«{$sentence}. Вона була там довго, дуже довго, але потім пішла», сказав лісник.</p>",
                 "«{$sentence}. Вона була там довго, дуже довго…",
             ],
+            'inside plain quotation marks' => [
+                "<p>\"{$sentence}. Вона була там довго, дуже довго, але потім пішла\", сказав лісник.</p>",
+                "\"{$sentence}. Вона була там довго, дуже довго…",
+            ],
+            'inside curly quotation marks' => [
+                "<p>„{$sentence}. Вона була там довго, дуже довго, але потім пішла“, сказав лісник.</p>",
+                "„{$sentence}. Вона була там довго, дуже довго…",
+            ],
+            'inside brackets' => [
+                "<p>({$sentence}. Вона була там довго, дуже довго, але потім пішла.)</p>",
+                "({$sentence}. Вона була там довго, дуже довго…",
+            ],
+            'after a whole quotation' => [
+                "<p>„{$sentence}.“ Так сказав лісник, який бачив її зовсім поруч із дорогою.</p>",
+                "„{$sentence}.“",
+            ],
+            'a sentence as long as the limit' => [
+                "<p>$hundred " . str_repeat('я', 58) . '. Далі.</p>',
+                "$hundred " . str_repeat('я', 58) . '.',
+            ],
+            'joined emoji' => ["<p>Родина \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}.</p>", "Родина \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}."],
             'not on a linking word or a comma' => [
                 "<p>$sentence, яка вийшла з лісу на дорогу і, та зненацька зупинилася.</p>",
                 "$sentence, яка вийшла з лісу на дорогу…",
@@ -67,6 +88,16 @@ class DescriptionTest extends TestCase
             'exactly the limit' => ["<p>$hundred " . str_repeat('я', 59) . '.</p>', "$hundred " . str_repeat('я', 59) . '.'],
             'broken UTF-8' => ["<p>\xD0</p>", null],
         ];
+    }
+
+    public function test_a_long_text_takes_no_longer_to_cut(): void
+    {
+        $cut = new \ReflectionMethod(Description::class, 'fit');
+        $text = str_repeat('Рись спить. ', 40_000); // the time used to grow with the square of the length
+
+        $start = hrtime(true);
+        $cut->invoke(null, $text);
+        $this->assertLessThan(1, (hrtime(true) - $start) / 1e9);
     }
 
     public function test_lists_and_names(): void
