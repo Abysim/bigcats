@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Filament\App\Resources\NewsResource;
+use App\Helpers\Thumbnail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\HasBuilder;
 use Illuminate\Database\Eloquent\Model;
@@ -117,7 +118,7 @@ class News extends Model implements Feedable, Sitemapable
         $seo = new SEOData(
             title: $this->title . ' | ' . config('app.name'),
             description: html_entity_decode(Str::of($this->content)->stripTags()->limit(160)),
-            image: Storage::url($this->image),
+            image: Storage::url(Thumbnail::preview($this->image)),
             type: 'article',
             openGraphTitle: $this->date->format('d.m.Y') . ': '. $this->title,
         );
@@ -159,7 +160,7 @@ class News extends Model implements Feedable, Sitemapable
             return '';
         }
 
-        return '<p><img src="' . asset(Storage::url($this->image)) . '" alt="' . htmlspecialchars($this->image_caption) . '"></p>';
+        return '<p><img src="' . asset(Storage::url(Thumbnail::preview($this->image))) . '" alt="' . htmlspecialchars($this->image_caption) . '"></p>';
     }
 
     public static function getFeedItems(): Collection

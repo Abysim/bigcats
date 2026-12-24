@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Helpers\Thumbnail;
 use App\Traits\HasChildren;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\HasBuilder;
@@ -167,7 +168,7 @@ class Article extends Model implements Sitemapable
         return new SEOData(
             title: $title . ' | ' . config('app.name'),
             description: html_entity_decode(Str::of($this->resume ?? $this->content)->stripTags()->limit(160)),
-            image: $this->image ? Storage::url($this->image) : null,
+            image: $this->image ? Storage::url(Thumbnail::preview($this->image)) : null,
             url: $this->isFrontpage() ? url('/') : url($this->getUrl()),
             type: 'article',
             openGraphTitle: $title,

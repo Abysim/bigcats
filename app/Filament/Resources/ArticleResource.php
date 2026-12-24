@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ArticleResource\Pages;
+use App\Helpers\Thumbnail;
 use App\Models\Article;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Section;
@@ -140,6 +141,7 @@ class ArticleResource extends Resource
                 TextColumn::make('priority')
                     ->sortable(),
                 ImageColumn::make('image')
+                    ->getStateUsing(fn (Article $record): ?string => Thumbnail::path($record->image, Thumbnail::LIST))
                     ->extraImgAttributes(fn (Article $record): array => [
                         'alt' => addslashes($record->image_caption),
                         'title' => $record->image_caption,

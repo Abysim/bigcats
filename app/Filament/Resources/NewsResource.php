@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\NewsResource\Pages;
 use App\Helpers\SourceLink;
+use App\Helpers\Thumbnail;
 use App\Models\News;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -115,6 +116,7 @@ class NewsResource extends Resource
         return $table
             ->columns([
                 ImageColumn::make('image')
+                    ->getStateUsing(fn (News $record): ?string => Thumbnail::path($record->image, Thumbnail::LIST))
                     ->extraImgAttributes(fn (News $record): array => [
                         'alt' => addslashes($record->image_caption),
                         'title' => $record->image_caption,

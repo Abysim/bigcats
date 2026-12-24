@@ -3,6 +3,7 @@
 namespace App\Filament\App\Resources\NewsResource\Widgets;
 
 use App\Filament\App\Resources\NewsResource;
+use App\Helpers\Thumbnail;
 use App\Models\News;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\Layout\Stack;
@@ -56,6 +57,7 @@ class LatestNews extends BaseWidget
             ->columns([
                 Stack::make([
                     ImageColumn::make('image')
+                        ->getStateUsing(fn (News $record): ?string => Thumbnail::path($record->image, Thumbnail::WIDGET))
                         ->width('100%')
                         ->height('auto')
                         ->extraImgAttributes(fn (News $record): array => ['alt' => addslashes($record->image_caption)]),
