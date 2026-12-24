@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Filament\App\Resources\NewsResource;
+use App\Helpers\Description;
 use App\Helpers\Thumbnail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\HasBuilder;
@@ -12,7 +13,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use RalphJSmit\Laravel\SEO\Support\HasSEO;
 use RalphJSmit\Laravel\SEO\Support\SEOData;
 use Spatie\Feed\Feedable;
@@ -117,7 +117,7 @@ class News extends Model implements Feedable, Sitemapable
     {
         $seo = new SEOData(
             title: $this->title . ' | ' . config('app.name'),
-            description: html_entity_decode(Str::of($this->content)->stripTags()->limit(160)),
+            description: Description::fromHtml($this->content),
             image: Storage::url(Thumbnail::preview($this->image)),
             type: 'article',
             openGraphTitle: $this->date->format('d.m.Y') . ': '. $this->title,

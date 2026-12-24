@@ -24,10 +24,17 @@ trait HasCustomSEO
         return $canonicalUrl;
     }
 
+    /** What the page itself shows; null leaves the site's general description (config/seo.php). */
+    protected function getSEODescription(string $header): ?string
+    {
+        return null;
+    }
+
     protected function registerSeoRenderHook(string $header, string $canonicalUrl, bool $noIndex = false): void
     {
         FilamentView::registerRenderHook(PanelsRenderHook::HEAD_START, fn(): string => seo(new SEOData(
             title: $header . ' | ' . config('app.name'),
+            description: $this->getSEODescription($header),
             url: $canonicalUrl,
             robots: $noIndex ? 'noindex' : null,
             canonical_url: $canonicalUrl,

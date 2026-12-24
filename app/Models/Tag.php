@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Filament\App\Resources\TagResource;
 use App\Traits\HasChildren;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\HasBuilder;
 use Illuminate\Database\Eloquent\Model;
@@ -70,6 +71,23 @@ class Tag extends Model implements Sitemapable
     public function photos(): BelongsToMany
     {
         return $this->belongsToMany(Photo::class);
+    }
+
+    /**
+     * The tags that visitors may see: those with something published, and how much of it as <relation>_count. A tag
+     * that is only on hidden records would give away that they exist.
+     */
+    public function scopePublished(Builder $query, string $relation = 'news'): void
+    {
+        $published = fn (Builder $query): Builder => $query->where('is_published', true);
+
+        $query->whereHas($relation, $published)->withCount([$relation => $published]);
+    }
+
+    /** The tag cloud: the species first, then the countries and the regions. */
+    public function scopeCloud(Builder $query, string $relation = 'news'): void
+    {
+        $query->published($relation)->orderBy('type_id')->orderBy('name');
     }
 
     public function toSitemapTag(): Url | string | array

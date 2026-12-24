@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Helpers\Description;
 use App\Helpers\Thumbnail;
 use App\Traits\HasChildren;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -167,12 +168,23 @@ class Article extends Model implements Sitemapable
 
         return new SEOData(
             title: $title . ' | ' . config('app.name'),
-            description: html_entity_decode(Str::of($this->resume ?? $this->content)->stripTags()->limit(160)),
+            description: $this->getSEODescription(),
             image: $this->image ? Storage::url(Thumbnail::preview($this->image)) : null,
             url: $this->isFrontpage() ? url('/') : url($this->getUrl()),
             type: 'article',
             openGraphTitle: $title,
         );
+    }
+
+    /** The home page has no text of its own, so it names the species on its cards. */
+    private function getSEODescription(): ?string
+    {
+        return Description::fromHtml($this->resume)
+            ?? Description::fromHtml($this->content)
+            ?? ($this->isFrontpage() ? Description::fromNames(
+                config('seo.description.fallback'),
+                $this->featuredChildren->map(fn (Article $child): string => Str::lcfirst($child->title)),
+            ) : null);
     }
 
     public function toSitemapTag(): Url|string|array

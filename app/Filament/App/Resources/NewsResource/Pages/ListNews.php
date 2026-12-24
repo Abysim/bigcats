@@ -4,12 +4,14 @@ namespace App\Filament\App\Resources\NewsResource\Pages;
 
 use App\Filament\App\Resources\NewsResource;
 use App\Filament\App\Resources\TagResource\Widgets\TagCloud;
+use App\Helpers\Description;
 use App\Traits\HasCustomSEO;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Livewire\Attributes\Locked;
 
 class ListNews extends ListRecords
 {
@@ -17,10 +19,13 @@ class ListNews extends ListRecords
 
     protected static string $resource = NewsResource::class;
 
+    #[Locked]
     public string $yearSlug;
 
+    #[Locked]
     public string $monthSlug;
 
+    #[Locked]
     public string $daySlug;
 
     public function mount(): void
@@ -81,6 +86,14 @@ class ListNews extends ListRecords
         }
 
         return $result;
+    }
+
+    /** The titles on this page of the list. */
+    protected function getSEODescription(string $header): ?string
+    {
+        $titles = $this->getTableRecords()->pluck('title');
+
+        return $titles->isEmpty() ? null : Description::fromParts([$header, ...$titles]);
     }
 
     protected function getHeaderActions(): array
