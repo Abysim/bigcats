@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\App\Resources\NewsResource\Pages\ListNews;
 use App\Filament\App\Resources\NewsResource\Widgets\LatestNews;
 use App\Filament\App\Resources\PhotoResource\Pages\ListPhotos;
+use App\Filament\App\Resources\PhotoResource\Widgets\SpeciesPhotos;
 use App\Filament\App\Resources\TagResource\Pages\ListTags;
 use App\Filament\App\Resources\TagResource\Widgets\TagCloud;
 use App\Models\News;
@@ -95,6 +96,7 @@ class WidgetPropertiesTest extends TestCase
             [ListNews::class, [], 'yearSlug', '2025'],
             [ListTags::class, [], 'tagSlug', 'tiger'],
             [ListPhotos::class, [], 'cursorId', 1],
+            [SpeciesPhotos::class, ['photoIds' => [1]], 'photoIds', [1, 2]],
         ];
     }
 

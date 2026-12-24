@@ -26,6 +26,11 @@ section > div > div.grid > div.grid div.grid > div {
     }
 }
 
+/* The widgets' column is as tall as the article beside it. Without this the spare height goes between the widgets. */
+.fi-page-footer-widgets {
+    align-content: start;
+}
+
 /* Article children grid — tighter spacing between image, title, resume */
 .fi-in-repeatable-item .fi-fo-component-ctn {
     @apply !gap-2;

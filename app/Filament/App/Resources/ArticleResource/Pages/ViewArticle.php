@@ -2,6 +2,7 @@
 
 namespace App\Filament\App\Resources\ArticleResource\Pages;
 
+use App\Filament\App\Resources\PhotoResource\Widgets\SpeciesPhotos;
 use App\Filament\App\Resources\XArticleResource;
 use App\Models\Article;
 use App\Traits\HasLatestNewsFooter;
@@ -13,7 +14,9 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class ViewArticle extends ViewRecord
 {
-    use HasLatestNewsFooter;
+    use HasLatestNewsFooter {
+        getFooterWidgets as getLatestNewsWidgets;
+    }
 
     protected static string $resource = XArticleResource::class;
 
@@ -26,6 +29,17 @@ class ViewArticle extends ViewRecord
             'header' => 'Новини про цей вид',
             'tagIds' => $tagIds,
             'emptyHeading' => 'Новин про цей вид поки немає',
+        ];
+    }
+
+    /** Photos of the species below its news. */
+    protected function getFooterWidgets(): array
+    {
+        $photoIds = $this->record->getSpeciesPhotoIds();
+
+        return [
+            ...$this->getLatestNewsWidgets(),
+            ...($photoIds === [] ? [] : [SpeciesPhotos::make(['photoIds' => $photoIds])]),
         ];
     }
 

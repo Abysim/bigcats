@@ -46,6 +46,11 @@ class Article extends Model implements Sitemapable
     public const NAV_CACHE_KEY = 'nav_articles';
     public const MAX_DEPTH = 6;
 
+    /** The gallery of a species article: one photo for so many characters of the text. */
+    private const TEXT_PER_PHOTO = 1400;
+    private const MIN_PHOTOS = 4;
+    private const MAX_PHOTOS = 24;
+
     protected $fillable = [
         'parent_id',
         'slug',
@@ -127,6 +132,49 @@ class Article extends Model implements Sitemapable
             ->first()
             ?->getAllChildrenIds()
             ->all();
+    }
+
+    /**
+     * Published photos of the species this article is about, for the gallery beside it: a random choice that stays the
+     * same for a day, so that a series by one author does not fill the gallery.
+     *
+     * Some photos carry several species' tags, such as a caracal also tagged as a lynx. Those that also have the tag
+     * of another species' article are used only when the others are too few: the lynx article goes without caracals,
+     * and the caracal one keeps all of its few photos.
+     *
+     * @return int[]
+     */
+    public function getSpeciesPhotoIds(): array
+    {
+        $tagIds = $this->getSpeciesTagIds();
+        if ($tagIds === null) {
+            return [];
+        }
+
+        $otherSpecies = Tag::query()
+            ->whereNotIn('id', $tagIds)
+            ->whereHas('type', fn ($query) => $query->where('name', TagType::SPECIES))
+            ->whereIn('slug', static::query()->published()->where('parent_id', $this->parent_id)->select('slug'))
+            ->pluck('id');
+
+        return Photo::query()
+            ->select('id')
+            ->where('is_published', true)
+            ->whereHas('tags', fn ($query) => $query->whereIn('tags.id', $tagIds))
+            ->withExists(['tags as has_other_species' => fn ($query) => $query->whereIn('tags.id', $otherSpecies)])
+            ->orderBy('has_other_species')
+            ->inRandomOrder(now()->format('Ymd'))
+            ->limit($this->getSpeciesPhotoCount())
+            ->pluck('id')
+            ->all();
+    }
+
+    /** As many photos as fit beside the text, under the news: the right column is as long as the article. */
+    private function getSpeciesPhotoCount(): int
+    {
+        $length = mb_strlen(strip_tags((string) $this->content));
+
+        return min(max(intdiv($length, self::TEXT_PER_PHOTO), self::MIN_PHOTOS), self::MAX_PHOTOS);
     }
 
     /**

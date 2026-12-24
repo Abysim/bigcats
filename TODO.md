@@ -9,9 +9,6 @@ Solo task list for the BigCats project. Newest items at the top of each section.
 <!-- Up next, in rough priority order -->
 
 - Audit **all** species articles (existing and new) and add informational images where useful — e.g. species population/range maps
-- Add a gallery widget below the news widget on root species article pages
-  - Fills the remaining right-column space
-  - Shows pictures of that species
 
 ## Someday
 <!-- Ideas, nice-to-haves, no commitment -->
@@ -22,6 +19,7 @@ Solo task list for the BigCats project. Newest items at the top of each section.
 ## Done
 <!-- Completed items, most recent first. Trim periodically. -->
 
+- "Фото цього виду" gallery below the news on root species article pages: published photos with the species' tags (the same tags as the news widget's), each with its author and a link to Flickr. The longer the article, the more photos (4-24), so they fill the right column; the choice changes once a day. Photos also tagged with another species' article (a caracal tagged as a lynx) are used only when the others are too few. The widgets in the right column now stand one under another, without the spare height between them
 - Locked the properties of the public pages and widgets; `WidgetPropertiesTest` checks that new ones are locked too
 - **Bug:** a tag that was only on unpublished news showed in the tag cloud, and unpublished news counted in the tags' sizes and for the sitemap. The cloud, the "Теґи" description and the sitemap now take `Tag::published()`: tags with published news only
 - **SEO:** each page's description comes from its own text and fits 110-160 characters (Ahrefs audit 23.12: too long on 852 pages, too short on 174). News and articles end on a whole sentence or word, without glued paragraphs; news, date and tag lists give the titles on them instead of one phrase for all; the home page and "Теґи" name the species and tags. The photo gallery keeps the general phrase: it has no text of its own
