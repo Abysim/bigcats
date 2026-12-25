@@ -2,17 +2,17 @@
 
 namespace App\Filament\App\Resources\TagResource\Pages;
 
+use App\Filament\App\Resources\Pages\PlainListRecords;
 use App\Filament\App\Resources\TagResource;
 use App\Filament\App\Resources\TagResource\Widgets\TagCloud;
 use App\Helpers\Description;
 use App\Models\Tag;
 use App\Traits\HasCustomSEO;
-use Filament\Resources\Pages\ListRecords;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Locked;
 use Throwable;
 
-class ListTags extends ListRecords
+class ListTags extends PlainListRecords
 {
     use HasCustomSEO;
 
@@ -25,8 +25,10 @@ class ListTags extends ListRecords
 
     public function mount(): void
     {
+        $this->tagSlug = request()->route('slug') ?? ''; // only from the path: request('slug') would take ?slug[]=1 first
+        abort_if($this->tagSlug !== '' && Tag::where('slug', $this->tagSlug)->doesntExist(), 404);
+
         parent::mount(); // Call parent mount method if needed
-        $this->tagSlug = request('slug', '');
     }
 
     protected function getTableQuery(): ?Builder

@@ -18,8 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
  * only users who pass canAccessPanel(). If a public login or sign-up is ever
  * added, tighten this check or give those users their own upload path.
  *
- * Returns the 403 directly instead of abort(403): the error-pages plugin turns
- * aborted 403s into a redirect to the /403 page, which is wrong for an endpoint.
+ * Returns the 403 directly instead of abort(403): App\Helpers\ErrorPage answers
+ * those with the site's 403 page, which is wrong for an endpoint.
  */
 class DenyGuestFileUploads
 {
