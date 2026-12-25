@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\App\Resources\NewsResource;
 use App\Filament\App\Resources\PhotoResource;
+use App\Filament\App\ShortGlobalSearchProvider;
 use App\Models\Article;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -80,6 +81,7 @@ class AppPanelProvider extends PanelProvider
             ->plugins([
                 FilamentCookieConsent::make(),
             ])
+            ->globalSearch(ShortGlobalSearchProvider::class)
             ->topNavigation()
             ->homeUrl('/');
     }

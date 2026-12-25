@@ -122,7 +122,7 @@ class WidgetPropertiesTest extends TestCase
                 $test->set('tableRecordsPerPage', (string) $number)->assertCountTableRecords(60);
                 $this->assertCount($shown, $test->instance()->getTableRecords());
             }
-            foreach (['all', 60, 100000, 51, 0, -1, '50.5', '25abc', true, null, [50], ['all']] as $number) {
+            foreach (['all', 60, 100, 100000, 51, 0, -1, '50.5', '25abc', true, null, [50], ['all']] as $number) {
                 $test->set('tableRecordsPerPage', $number)->assertSet('tableRecordsPerPage', 10);
                 $this->assertCount(10, $test->instance()->getTableRecords());
             }
