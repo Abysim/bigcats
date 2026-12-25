@@ -19,6 +19,7 @@ Solo task list for the BigCats project. Newest items at the top of each section.
 ## Done
 <!-- Completed items, most recent first. Trim periodically. -->
 
+- **Speed:** the lists of news and of a tag's news show at most 50 records at once. "Всі" is gone from the choice (5, 10, 25, 50), and the number is checked on the server too: all 1081 news made a page of 15 MB, about 6 seconds of work
 - **Bug/SEO:** a missing page answers 404 at its own address, with the same error page; before, it redirected to `/404`, which answered 200. That goes also for tags that don't exist and for dates that can't be (`/news/2026/13`, `/news/2026/2`), which showed an empty list. The admin panel keeps its redirect
 - **Bug:** on the 29th to the 31st the lists of news of a month could name the wrong one (February as March)
 - **Bug:** odd addresses answered 500: text or a wrong number for a month or a day (`/news/2026/ab`), arrays in the query (`?page[]=2`, `?year[]=1`, `?tableSearch[]=1`, `?activeRelationManager[]=1`), Filament's download links without a login. Dates and slugs now come only from the path, the public lists ignore the table parameters, and the canonical address takes only a whole page number

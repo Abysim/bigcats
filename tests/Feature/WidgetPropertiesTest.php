@@ -112,6 +112,44 @@ class WidgetPropertiesTest extends TestCase
         }
     }
 
+    public function test_a_list_shows_only_so_many_records_at_once(): void
+    {
+        $this->moreNews(48); // 60 in all
+
+        foreach ([ListNews::class, ListTags::class] as $page) {
+            $test = Livewire::test($page)->assertSet('tableRecordsPerPage', 10)->assertDontSeeHtml('value="all"');
+            foreach ([5 => 5, '25' => 25, 50 => 50] as $number => $shown) {
+                $test->set('tableRecordsPerPage', (string) $number)->assertCountTableRecords(60);
+                $this->assertCount($shown, $test->instance()->getTableRecords());
+            }
+            foreach (['all', 60, 100000, 51, 0, -1, '50.5', '25abc', true, null, [50], ['all']] as $number) {
+                $test->set('tableRecordsPerPage', $number)->assertSet('tableRecordsPerPage', 10);
+                $this->assertCount(10, $test->instance()->getTableRecords());
+            }
+        }
+    }
+
+    public function test_a_list_remembers_the_number_but_not_all(): void
+    {
+        $this->moreNews(48);
+
+        foreach ([ListNews::class, ListTags::class] as $page) {
+            Livewire::test($page)->set('tableRecordsPerPage', 25);
+            $this->assertCount(25, Livewire::test($page)->assertSet('tableRecordsPerPage', 25)->instance()->getTableRecords());
+
+            // Chosen when the lists still had it.
+            session()->put((new $page)->getTablePerPageSessionKey(), 'all');
+            $this->assertCount(10, Livewire::test($page)->assertSet('tableRecordsPerPage', 10)->instance()->getTableRecords());
+        }
+    }
+
+    public function test_the_news_widget_keeps_its_number(): void
+    {
+        $test = Livewire::test(LatestNews::class)->set('tableRecordsPerPage', 'all');
+
+        $this->assertCount(10, $test->instance()->getTableRecords());
+    }
+
     public function test_the_gallery_still_loads_more(): void
     {
         foreach (range(1, 50) as $i) {
@@ -122,5 +160,20 @@ class WidgetPropertiesTest extends TestCase
         $cursor = $test->get('cursorId');
         $test->call('loadMore')->assertDispatched('photos-loaded')->assertSet('hasMore', false);
         $this->assertNotSame($cursor, $test->get('cursorId'));
+    }
+
+    private function moreNews(int $count): void
+    {
+        $tag = Tag::where('slug', 'lion')->first();
+        foreach (range(1, $count) as $i) {
+            News::withoutEvents(fn () => News::factory()->create([
+                'slug' => "more-$i",
+                'date' => '2026-11-01',
+                'source_url' => 'https://example.com/a',
+                'content' => '<p>Текст</p>',
+                'is_published' => true,
+                'is_original' => true,
+            ]))->tags()->attach($tag);
+        }
     }
 }
