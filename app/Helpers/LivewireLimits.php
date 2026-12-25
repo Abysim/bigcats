@@ -15,7 +15,7 @@ use function Livewire\before;
  */
 class LivewireLimits
 {
-    private const COMPONENTS = 10;
+    private const COMPONENTS = 5;
 
     /** Quick clicks while a request is on its way go together in the next one. */
     private const CALLS = 50;

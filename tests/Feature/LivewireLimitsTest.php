@@ -53,15 +53,18 @@ class LivewireLimitsTest extends TestCase
     {
         $allowed = (new ReflectionClassConstant(LivewireLimits::class, 'METHODS'))->getValue();
         $called = [];
-        foreach (['/', '/lion', '/news', '/news/2026/12/01/news-1', '/tags', '/tags/lion', '/photos', '/nope'] as $address) {
+        foreach (['/', '/lion', '/news', '/news?page=2', '/news/2026/12/01/news-1', '/tags', '/tags/lion', '/photos', '/nope'] as $address) {
             $html = html_entity_decode($this->get($address)->getContent(), ENT_QUOTES);
-            preg_match_all('/(?:wire:(?:click|init|poll)[\w.]*="|x-intersect[\w:.]*="\$wire\.)(\w+)/', $html, $methods);
-            array_push($called, ...$methods[1]);
+            preg_match_all('/wire:(?:click|submit|change|keydown|init|poll)[\w.]*="(\w+)|\$wire\.(\w+)\(/', $html, $methods);
+            array_push($called, ...array_filter([...$methods[1], ...$methods[2]]));
             $this->assertStringNotContainsString('__lazyLoad', $html, 'a lazy widget needs this method allowed');
         }
 
         $this->assertContains('loadMore', $called);
         $this->assertContains('nextPage', $called);
+        $this->assertContains('previousPage', $called);
+        // Filament's dialogs and sorting by hand, which a visitor never opens, and a listener.
+        $called = preg_grep('/^(callMounted\w*Action|unmount\w*Action|reorderTable|on)$/', $called, PREG_GREP_INVERT);
         $this->assertSame([], array_values(array_diff($called, $allowed)));
     }
 
@@ -70,6 +73,7 @@ class LivewireLimitsTest extends TestCase
         $page = $this->get('/news');
 
         $this->assertStringContainsString('Новина №01', $this->html($this->livewire($page, self::LIST, ['nextPage'])));
+        $this->assertStringContainsString('Новина №12', $this->html($this->livewire($this->get('/news?page=2'), self::LIST, ['previousPage'])));
         $this->assertStringContainsString('Новина №01', $this->html($this->livewire($page, self::LIST, updates: ['tableRecordsPerPage' => '25'])));
     }
 
@@ -91,6 +95,9 @@ class LivewireLimitsTest extends TestCase
         $this->assertFalse($found(str_repeat('Новина ', 9) . 'тигр'));
         $this->assertTrue($found(str_repeat('Новина ', 10) . 'тигр'));
         $this->assertFalse($found(str_repeat('а', 5000)));
+        // And of the first 200 characters.
+        $this->assertFalse($found('Новина' . str_repeat(' ', 190) . 'тигр'));
+        $this->assertTrue($found('Новина' . str_repeat(' ', 194) . 'тигр'));
     }
 
     public function test_the_login_form_of_the_admin(): void
@@ -152,8 +159,10 @@ class LivewireLimitsTest extends TestCase
         $this->livewire($page, self::LIST, updates: $updates(20))->assertOk();
         $this->livewire($page, self::LIST, updates: $updates(21))->assertStatus(400);
         $this->livewire($page, self::LIST, updates: ['paginators' => $updates(20)])->assertStatus(400);
-        $this->livewire($page, self::LIST, ['nextPage'], copies: 10)->assertOk();
-        $this->livewire($page, self::LIST, copies: 11)->assertStatus(400);
+        $this->livewire($page, self::LIST, updates: $updates(10), copies: 2)->assertOk();
+        $this->livewire($page, self::LIST, updates: $updates(11), copies: 2)->assertStatus(400);
+        $this->livewire($page, self::LIST, ['nextPage'], copies: 5)->assertOk();
+        $this->livewire($page, self::LIST, copies: 6)->assertStatus(400);
         $this->livewire($page, self::LIST, array_fill(0, 26, 'nextPage'), copies: 2)->assertStatus(400);
         $this->livewire($page, 'filament.livewire.notifications', array_fill(0, 51, ['__dispatch', ['notificationsSent', []]]))->assertStatus(400);
     }
