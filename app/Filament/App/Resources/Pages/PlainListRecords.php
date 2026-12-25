@@ -46,7 +46,7 @@ abstract class PlainListRecords extends ListRecords
 
     protected function makeTable(): Table
     {
-        return parent::makeTable()->paginated(self::PER_PAGE)->defaultPaginationPageOption(self::PER_PAGE_DEFAULT);
+        return parent::makeTable()->paginated(self::PER_PAGE);
     }
 
     public function getTableRecordsPerPage(): int

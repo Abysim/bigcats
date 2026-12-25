@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Helpers\LivewireLimits;
 use App\Models\Article;
 use App\Sanitizers\VideoEmbedSrcSanitizer;
 use Filament\Support\Colors\Color;
@@ -55,6 +56,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         URL::forceHttps($this->app->isProduction());
+
+        LivewireLimits::register();
 
         Article::saved(function (Article $article) {
             if ($article->wasChanged(['title', 'slug', 'is_published', 'is_featured', 'priority', 'parent_id'])) {
