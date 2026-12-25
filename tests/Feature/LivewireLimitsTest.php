@@ -10,6 +10,7 @@ use App\Models\Tag;
 use App\Models\TagType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -111,7 +112,11 @@ class LivewireLimitsTest extends TestCase
     #[DataProvider('otherMethods')]
     public function test_a_visitor_calls_nothing_else(string $component, string $method, array $params = []): void
     {
+        Exceptions::fake();
+
         $this->livewire($this->get('/tags/lion'), $component, [[$method, $params]])->assertStatus(400);
+
+        Exceptions::assertNothingReported();
     }
 
     public static function otherMethods(): array
@@ -129,6 +134,11 @@ class LivewireLimitsTest extends TestCase
             [$list, '__dispatch', ['x', []]],
             [$list, '_startUpload', ['x', [], false]],
             [$widget, 'getTags'],
+            [self::SEARCH, 'getResults'],
+            'a page without its number' => [$list, 'gotoPage'],
+            'a page by a name' => [$list, 'gotoPage', ['page' => 2]],
+            'no pages here' => [$widget, 'nextPage', ['page']],
+            'no gallery here' => [$list, 'loadMore'],
         ];
     }
 
@@ -137,15 +147,15 @@ class LivewireLimitsTest extends TestCase
         $page = $this->get('/news');
         $updates = fn (int $count): array => array_combine(array_map(fn (int $i): string => "paginators.p$i", range(1, $count)), range(1, $count));
 
-        $this->livewire($page, self::LIST, array_fill(0, 20, 'nextPage'))->assertOk();
-        $this->livewire($page, self::LIST, array_fill(0, 21, 'nextPage'))->assertStatus(400);
+        $this->livewire($page, self::LIST, array_fill(0, 50, 'nextPage'))->assertOk();
+        $this->livewire($page, self::LIST, array_fill(0, 51, 'nextPage'))->assertStatus(400);
         $this->livewire($page, self::LIST, updates: $updates(20))->assertOk();
         $this->livewire($page, self::LIST, updates: $updates(21))->assertStatus(400);
         $this->livewire($page, self::LIST, updates: ['paginators' => $updates(20)])->assertStatus(400);
         $this->livewire($page, self::LIST, ['nextPage'], copies: 10)->assertOk();
         $this->livewire($page, self::LIST, copies: 11)->assertStatus(400);
-        $this->livewire($page, self::LIST, array_fill(0, 11, 'nextPage'), copies: 2)->assertStatus(400);
-        $this->livewire($page, self::SEARCH, array_fill(0, 21, 'getResults'))->assertStatus(400);
+        $this->livewire($page, self::LIST, array_fill(0, 26, 'nextPage'), copies: 2)->assertStatus(400);
+        $this->livewire($page, 'filament.livewire.notifications', array_fill(0, 51, ['__dispatch', ['notificationsSent', []]]))->assertStatus(400);
     }
 
     public function test_the_admin_has_no_limits_in_the_admin_panel(): void
@@ -153,14 +163,14 @@ class LivewireLimitsTest extends TestCase
         $this->actingAs(User::factory()->create(['id' => 1]));
 
         $page = $this->get('/admin/news')->assertOk();
-        $this->livewire($page, 'app.filament.resources.*.list-news', array_fill(0, 21, 'getAllSelectableTableRecordKeys'))->assertOk();
+        $this->livewire($page, 'app.filament.resources.*.list-news', array_fill(0, 51, 'getAllSelectableTableRecordKeys'))->assertOk();
     }
 
     public function test_the_admin_has_no_limits_on_the_public_pages(): void
     {
         $this->actingAs(User::factory()->create(['id' => 1]));
 
-        $this->livewire($this->get('/news'), self::LIST, array_fill(0, 21, 'getAllSelectableTableRecordKeys'))->assertOk();
+        $this->livewire($this->get('/news'), self::LIST, array_fill(0, 51, 'getAllSelectableTableRecordKeys'))->assertOk();
     }
 
     /**

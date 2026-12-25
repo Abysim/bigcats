@@ -2,6 +2,7 @@
 
 namespace App\Helpers;
 
+use Filament\Livewire\GlobalSearch;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Livewire;
@@ -17,7 +18,7 @@ class LivewireLimits
     private const COMPONENTS = 10;
 
     /** Quick clicks while a request is on its way go together in the next one. */
-    private const CALLS = 20;
+    private const CALLS = 50;
 
     private const UPDATES = 20;
 
@@ -31,14 +32,25 @@ class LivewireLimits
         });
 
         // Before Livewire's own handling of events and uploads.
-        before('call', function (Component $component, string $method): void {
+        before('call', function (Component $component, string $method, mixed $params): void {
             abort_if(
-                Auth::guest()
-                    && str_starts_with($component::class, 'App\\Filament\\App\\')
-                    && ! in_array($method, self::METHODS, true),
+                Auth::guest() && self::isPublic($component) && ! self::isAllowed($component, $method, $params),
                 400
             );
         });
+    }
+
+    /** Of the public pages: their own components and the search, which sends no calls. */
+    private static function isPublic(Component $component): bool
+    {
+        return $component instanceof GlobalSearch || str_starts_with($component::class, 'App\\Filament\\App\\');
+    }
+
+    private static function isAllowed(Component $component, string $method, mixed $params): bool
+    {
+        return in_array($method, self::METHODS, true)
+            && method_exists($component, $method)
+            && ($method !== 'gotoPage' || isset($params[0]));
     }
 
     private static function isTooMuch(array $components): bool
