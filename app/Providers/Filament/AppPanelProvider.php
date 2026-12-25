@@ -53,7 +53,10 @@ class AppPanelProvider extends PanelProvider
                     );
             })
             // Addresses deeper than the articles': the 404 page needs the session and the rest of the panel's middleware.
-            ->routes(fn () => Route::fallback(fn () => abort(404)))
+            // The inner function is on its own line: of two on one line, route:cache keeps the outer one.
+            ->routes(fn () => Route::fallback(
+                fn () => abort(404)
+            ))
             ->discoverResources(in: app_path('Filament/App/Resources'), for: 'App\\Filament\\App\\Resources')
             ->discoverPages(in: app_path('Filament/App/Pages'), for: 'App\\Filament\\App\\Pages')
             ->discoverWidgets(in: app_path('Filament/App/Widgets'), for: 'App\\Filament\\App\\Widgets')

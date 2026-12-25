@@ -11,6 +11,7 @@ use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Livewire\Attributes\Locked;
 
 class ViewArticle extends ViewRecord
 {
@@ -19,6 +20,10 @@ class ViewArticle extends ViewRecord
     }
 
     protected static string $resource = XArticleResource::class;
+
+    /** Filament's own takes it from the address, where ?activeRelationManager[]=1 is a 500. */
+    #[Locked]
+    public ?string $activeRelationManager = null;
 
     /** A species page shows only the news about that species. */
     protected function getLatestNewsProperties(): array

@@ -12,6 +12,7 @@ use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Livewire\Attributes\Locked;
 
 class ViewNews extends ViewRecord
 {
@@ -20,6 +21,10 @@ class ViewNews extends ViewRecord
     }
 
     protected static string $resource = NewsResource::class;
+
+    /** Filament's own takes it from the address, where ?activeRelationManager[]=1 is a 500. */
+    #[Locked]
+    public ?string $activeRelationManager = null;
 
     protected function getHeaderActions(): array
     {

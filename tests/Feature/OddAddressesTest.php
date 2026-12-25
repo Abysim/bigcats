@@ -12,10 +12,14 @@ use App\Models\Tag;
 use App\Models\TagType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionProperty;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
 
 /** A missing page answers 404 at its own address, and an odd address never answers 500. */
@@ -123,6 +127,8 @@ class OddAddressesTest extends TestCase
             'tags' => ['/tags?page[]=2', 'Теґи'],
             'photos' => ['/photos?page[]=2', 'Фотогалерея'],
             'article' => ['/lion?slug2[]=1', 'Стаття про лева'],
+            'article, relation manager' => ['/lion?activeRelationManager[]=1', 'Стаття про лева'],
+            'news item, relation manager' => ['/news/2026/02/01/news-1?activeRelationManager[]=1', 'Новина №01'],
             'news item' => ['/news/2026/02/01/news-1?year[]=1&month=ab', 'Новина №01'],
         ];
     }
@@ -203,6 +209,16 @@ class OddAddressesTest extends TestCase
         $this->get('/news/2026/02')->assertOk()->assertSee('лютий 2026')->assertDontSee('березень');
         $this->get('/news/2026/02/01')->assertOk()->assertSee('1 лютого 2026')->assertDontSee('березень');
         $this->get('/news/2026/02/01/news-1')->assertOk()->assertSee('лютий')->assertDontSee('березень');
+    }
+
+    /** What route:cache keeps of the route for the deepest addresses still answers 404. */
+    public function test_the_fallback_route_survives_the_route_cache(): void
+    {
+        $route = collect(Route::getRoutes()->getRoutes())->sole(fn (RoutingRoute $route): bool => $route->isFallback);
+        $route->prepareForSerialization();
+
+        $this->expectException(NotFoundHttpException::class);
+        $route->setContainer($this->app)->bind(Request::create('/a/b/c/d/e/f/g'))->run();
     }
 
     public function test_a_broken_livewire_request_is_refused(): void
