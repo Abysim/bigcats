@@ -131,9 +131,9 @@ class NewsResource extends Resource
                     ->formatStateUsing(fn (string $state, News $record): HtmlString => SourceLink::format($state, $record->source_url))
                     ->searchable()
                     ->label('Source'),
-                TextColumn::make('tags')
+                TextColumn::make('tags.name')
+                    ->label('Tags')
                     ->wrap()
-                    ->formatStateUsing(fn (News $record): string => $record->tags->pluck('name')->join(', '))
                     ->searchable(),
                 ToggleColumn::make('is_original'),
                 ToggleColumn::make('is_published'),

@@ -19,6 +19,7 @@ Solo task list for the BigCats project. Newest items at the top of each section.
 ## Done
 <!-- Completed items, most recent first. Trim periodically. -->
 
+- **Bug:** the search in the admin's table of news answered 500 to any text; it works now, by title, source and tag
 - **Speed:** limits on what one visitor's request to a page may ask for, far above what the pages send (`LivewireLimits`): only the methods the public pages use, and only so many of them at once; the search takes the first 10 words. Signed-in users have no limits
 - **Speed:** the lists of news and of a tag's news show at most 50 records at once. "Всі" is gone from the choice (5, 10, 25, 50), and the number is checked on the server too: all 1081 news made a page of 15 MB, about 6 seconds of work
 - **Bug/SEO:** a missing page answers 404 at its own address, with the same error page; before, it redirected to `/404`, which answered 200. That goes also for tags that don't exist and for dates that can't be (`/news/2026/13`, `/news/2026/2`), which showed an empty list. The admin panel keeps its redirect
