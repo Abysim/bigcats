@@ -26,6 +26,9 @@ class NewsController extends Controller
         }
 
         $news = $this->createNews($request);
+        if ($error = $this->contentTooLongResponse($news->content)) {
+            return $error;
+        }
         $imagePath = $this->downloadAndStoreImage($request->get('image'), 'news');
         if (!$imagePath) {
             return $this->errorResponse('Failed to save image', 500);

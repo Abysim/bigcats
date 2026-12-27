@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Article;
 use App\Models\News;
+use App\Models\Photo;
 use App\Models\Tag;
 use App\Models\TagType;
 use App\Models\User;
@@ -51,7 +52,9 @@ class CaptionsTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['id' => 1]));
 
-        foreach (['/admin/news', '/admin/articles'] as $address) {
+        Photo::factory()->create(['name' => self::CAPTION]);
+
+        foreach (['/admin/news', '/admin/articles', '/admin/photos'] as $address) {
             $this->assertContains([self::CAPTION, self::CAPTION], $this->photos($address), $address);
         }
     }

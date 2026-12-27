@@ -33,6 +33,9 @@ class ArticleController extends Controller
         }
 
         $article = $this->createArticle($request, $frontpage);
+        if ($error = $this->contentTooLongResponse($article->content)) {
+            return $error;
+        }
         $imagePath = $this->downloadAndStoreImage($request->get('image'), 'articles');
         if (!$imagePath) {
             return $this->errorResponse('Failed to save image', 500);
@@ -102,6 +105,9 @@ class ArticleController extends Controller
 
         $article = $matches->first();
         $article->content = $this->safeMarkdown($request->get('content'));
+        if ($error = $this->contentTooLongResponse($article->content)) {
+            return $error;
+        }
         $article->image_caption = $request->get('image_caption');
         $article->source_url = $request->get('source_url');
         $article->source_name = $request->get('source_name');

@@ -120,6 +120,22 @@ class ArticleApiTest extends TestCase
         $this->assertStringContainsString('<em>italic</em>', $article->content);
     }
 
+    public function test_a_content_that_its_column_cannot_hold_is_refused(): void
+    {
+        $this->createTag('Lions');
+        $send = fn (string $content, array $more = []) => $this->withToken($this->token)
+            ->postJson('/api/articles/create', $this->validArticlePayload(['content' => $content, 'tags' => ['Lions']] + $more));
+        $long = str_repeat('я', 40000);
+
+        $send($long)->assertStatus(400)->assertJson(['status' => 'error']);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+
+        $send('Текст')->assertOk();
+        $send($long, ['update' => true])->assertStatus(400)->assertJson(['status' => 'error']);
+        $this->assertSame("<p>Текст</p>\n", Article::latest('id')->first()->content);
+        $send(str_repeat('я', 32000), ['update' => true])->assertOk();
+    }
+
     public function test_every_title_gets_an_address(): void
     {
         $this->createTag('Lions');

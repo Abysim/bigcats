@@ -109,6 +109,22 @@ class NewsApiTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
+    public function test_a_content_that_its_column_cannot_hold_is_refused_before_the_image_is_saved(): void
+    {
+        // As HTML: <p>…</p> and a line break around the text.
+        $fits = str_repeat('я', 32763) . 'a';
+        $this->assertSame(65535, strlen("<p>$fits</p>\n"));
+
+        $this->withToken($this->token)->postJson('/api/news/create', $this->validNewsPayload(['content' => $fits . 'a']))
+            ->assertStatus(400)
+            ->assertJson(['status' => 'error']);
+        $this->assertDatabaseCount('news', 0);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+
+        $this->withToken($this->token)->postJson('/api/news/create', $this->validNewsPayload(['content' => $fits]))->assertOk();
+        $this->assertSame("<p>$fits</p>\n", News::sole()->content);
+    }
+
     public function test_every_title_gets_an_address(): void
     {
         foreach (['!!!', '???', str_repeat('щ', 255)] as $title) {

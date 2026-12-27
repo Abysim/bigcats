@@ -3,6 +3,8 @@
 namespace App\Logging;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\QueryException;
+use Livewire\Livewire;
 use Throwable;
 
 /**
@@ -15,17 +17,43 @@ class RepeatedErrors
 
     public static function limit(Throwable $e): Limit
     {
-        // An error in a page's template comes wrapped in a ViewException or several.
-        while ($e->getPrevious() !== null) {
+        $query = '';
+        while (true) {
+            if ($e instanceof QueryException) {
+                $query = self::queryNames($e);
+            }
+            // An error in a page's template comes wrapped in a ViewException or several.
+            if ($e->getPrevious() === null) {
+                break;
+            }
             $e = $e->getPrevious();
         }
 
         return Limit::perHour(self::PER_HOUR)->by(implode('|', [
-            'error-log', $e::class, $e->getCode(), $e->getFile(), $e->getLine(), self::siteCode($e),
+            'error-log', $e::class, $e->getCode(), $e->getFile(), $e->getLine(), self::siteCode($e), self::component(), $query,
         ]));
     }
 
-    /** Where the site's own code led to the error: the packages report many different errors from one line. */
+    /**
+     * The tables and columns in a query: the database reports all its errors from one line. Only their names, each once,
+     * so that values and the number of conditions, which a visitor can change, make no new kinds of errors.
+     */
+    private static function queryNames(QueryException $e): string
+    {
+        preg_match_all('/`(\w+)`/', $e->getSql(), $names);
+
+        return implode(',', array_unique($names[1]));
+    }
+
+    /** The page or widget that was being shown: Filament's tables all lead to an error through the same code. */
+    private static function component(): string
+    {
+        $component = Livewire::current();
+
+        return is_object($component) ? $component::class : '';
+    }
+
+    /** Where the site's code or a template led to the error: the packages report many different errors from one line. */
     private static function siteCode(Throwable $e): string
     {
         foreach ($e->getTrace() as $frame) {
