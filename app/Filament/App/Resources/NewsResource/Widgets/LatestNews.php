@@ -64,7 +64,7 @@ class LatestNews extends BaseWidget
                         ->getStateUsing(fn (News $record): ?string => Thumbnail::path($record->image, Thumbnail::WIDGET))
                         ->width('100%')
                         ->height('auto')
-                        ->extraImgAttributes(fn (News $record): array => ['alt' => addslashes($record->image_caption)]),
+                        ->extraImgAttributes(fn (News $record): array => ['alt' => (string) $record->image_caption]),
                     TextColumn::make('title')
                         ->formatStateUsing(
                             fn (News $record, string $state): string => $record->date->format('d.m.Y') . ': ' . $state

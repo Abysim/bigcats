@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\Slug;
 use App\Models\Article;
 use App\Traits\DownloadsImages;
 use Illuminate\Database\QueryException;
@@ -59,7 +60,7 @@ class ArticleController extends Controller
     protected function validateRequest(Request $request)
     {
         return Validator::make($request->all(), [
-            'title' => 'required|string|max:500',
+            'title' => 'required|string|max:255',
             'content' => 'required|string|max:100000',
             'image' => [$request->boolean('update') ? 'nullable' : 'required', 'url', 'max:2048', 'regex:/^https:\/\//i'],
             'image_caption' => 'required|string|max:500',
@@ -117,7 +118,7 @@ class ArticleController extends Controller
 
     protected function generateUniqueSlug(string $title, int $parentId): string
     {
-        $baseSlug = Str::slug($title, language: config('app.locale'));
+        $baseSlug = Slug::fromTitle($title);
         $slug = $baseSlug;
         $counter = 2;
 

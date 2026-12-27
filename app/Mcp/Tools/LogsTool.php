@@ -66,7 +66,7 @@ class LogsTool extends SiteTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'file' => $schema->string()->description('e.g. laravel.log, error_log or public_html/error_log; leave out to list.'),
+            'file' => $schema->string()->description('e.g. laravel-2026-12-27.log (one a day) or laravel.log, error_log or public_html/error_log; leave out to list.'),
             'grep' => $schema->string()->max(200)->description('Only lines containing this text.'),
             'lines' => $schema->integer()->min(1)->max(1000),
         ];

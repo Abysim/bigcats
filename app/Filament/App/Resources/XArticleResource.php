@@ -38,7 +38,7 @@ class XArticleResource extends Resource
                         Infolists\Components\ImageEntry::make('image')
                             ->getStateUsing(fn (Article $record): ?string => Thumbnail::path($record->image, Thumbnail::MAIN))
                             ->extraImgAttributes(fn (Article $record): array => [
-                                'alt' => addslashes($record->image_caption),
+                                'alt' => e($record->image_caption),
                                 ...Thumbnail::mainAttributes($record->image),
                             ])
                             ->width('100%')
@@ -81,8 +81,8 @@ class XArticleResource extends Resource
                     ->width('100%')
                     ->height('auto')
                     ->extraImgAttributes(fn (Article $record): array => [
-                        'alt' => $record->title,
-                        'title' => $record->image_caption ?? '',
+                        'alt' => e($record->title),
+                        'title' => e($record->image_caption),
                         'class' => 'w-full aspect-[3/2] object-cover',
                         'loading' => 'lazy',
                     ])

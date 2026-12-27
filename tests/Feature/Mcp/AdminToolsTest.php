@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Mcp;
 
+use App\Filament\Resources\NewsResource\Pages\CreateNews;
 use App\Mcp\Servers\SiteServer;
 use App\Mcp\Tools\AdminDeleteTool;
 use App\Mcp\Tools\AdminGetTool;
@@ -12,8 +13,11 @@ use App\Models\News;
 use App\Models\Photo;
 use App\Models\Tag;
 use App\Models\TagType;
+use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class AdminToolsTest extends TestCase
@@ -77,6 +81,23 @@ class AdminToolsTest extends TestCase
         $this->assertFalse($news->is_original);
         $this->assertSame([$tag->id], $news->tags->pluck('id')->all());
         $this->assertFileExists(public_path('sitemap.xml'));
+    }
+
+    public function test_a_title_that_gives_no_slug_asks_for_one(): void
+    {
+        $fields = ['date' => '2026-12-19', 'title' => '!!!', 'content' => '<p>Текст</p>'];
+
+        SiteServer::tool(AdminSaveTool::class, ['type' => 'news', 'fields' => $fields])->assertHasErrors();
+        $this->assertDatabaseCount('news', 0);
+        SiteServer::tool(AdminSaveTool::class, ['type' => 'news', 'fields' => $fields + ['slug' => 'novyna']])->assertHasNoErrors();
+
+        // The admin panel's form does the same.
+        $this->actingAs(User::factory()->create(['id' => 1]));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        Livewire::test(CreateNews::class)
+            ->fillForm(['date' => '2026-12-20', 'title' => '???', 'content' => '<p>Текст</p>'])
+            ->call('create')
+            ->assertHasFormErrors(['slug' => 'required']);
     }
 
     public function test_edit_changes_only_the_given_fields_like_the_toggles(): void

@@ -48,7 +48,7 @@ class NewsResource extends Resource
                         ->getStateUsing(fn (News $record): ?string => Thumbnail::path($record->image, Thumbnail::LIST))
                         ->width(160)
                         ->height(120)
-                        ->extraImgAttributes(fn (News $record): array => ['alt' => addslashes($record->image_caption)])
+                        ->extraImgAttributes(fn (News $record): array => ['alt' => (string) $record->image_caption])
                         ->alignCenter()
                         ->grow(false),
                     Stack::make([
@@ -108,7 +108,7 @@ class NewsResource extends Resource
                         Infolists\Components\ImageEntry::make('image')
                             ->getStateUsing(fn (News $record): ?string => Thumbnail::path($record->image, Thumbnail::MAIN))
                             ->extraImgAttributes(fn (News $record): array => [
-                                'alt' => addslashes($record->image_caption),
+                                'alt' => e($record->image_caption),
                                 ...Thumbnail::mainAttributes($record->image),
                             ])
                             ->width('100%')

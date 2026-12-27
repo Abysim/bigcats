@@ -187,7 +187,8 @@ class News extends Model implements Feedable, Sitemapable
     protected static function booted(): void
     {
         static::created(function (News $model) {
-            Artisan::call('sitemap:generate', ['timestamp' => $model->created_at->timestamp]);
+            // The news is saved already: a fault in the sitemap goes to the log and doesn't stop what follows, like its tags.
+            rescue(fn () => Artisan::call('sitemap:generate', ['timestamp' => $model->created_at->timestamp]));
         });
     }
 }

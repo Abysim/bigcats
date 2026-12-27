@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Filament\App\Resources\NewsResource;
+use App\Helpers\Slug;
 use App\Models\News;
 use App\Traits\DownloadsImages;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 
 class NewsController extends Controller
 {
@@ -42,15 +42,15 @@ class NewsController extends Controller
     protected function validateRequest(Request $request)
     {
         return Validator::make($request->all(), [
-            'title' => 'required|string',
+            'title' => 'required|string|max:255',
             'content' => 'required|string',
             'date' => 'required|date',
             'image' => 'required|url',
-            'image_caption' => 'required|string',
+            'image_caption' => 'required|string|max:1024',
             'is_original' => 'required|boolean',
-            'source_url' => 'url',
-            'source_name' => 'string',
-            'author' => 'string',
+            'source_url' => 'url|max:1024',
+            'source_name' => 'string|max:255',
+            'author' => 'string|max:255',
             'tags' => 'required|array',
         ]);
     }
@@ -67,7 +67,7 @@ class NewsController extends Controller
     {
         $news = new News();
         $news->title = $request->get('title');
-        $news->slug = Str::slug($request->get('title'), language: config('app.locale'));
+        $news->slug = Slug::fromTitle($request->get('title'));
         $news->content = $this->safeMarkdown($request->get('content'));
         $news->date = $request->get('date');
         $news->image_caption = $request->get('image_caption');
