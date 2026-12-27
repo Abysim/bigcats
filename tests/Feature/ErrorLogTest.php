@@ -112,12 +112,17 @@ class ErrorLogTest extends TestCase
         $this->assertNotSame($key($errors[0]), $key($errors[2]));
 
         // The same error in two widgets.
-        HandleComponents::$componentStack = [new LatestNews];
-        $inNews = $key($errors[0]);
-        HandleComponents::$componentStack = [new TagCloud];
-        $inTags = $key($errors[0]);
+        $other = new RuntimeException('не запит');
+        $keys = [];
+        foreach ([new LatestNews, new TagCloud] as $component) {
+            HandleComponents::$componentStack = [$component];
+            $keys['query'][] = $key($errors[0]);
+            $keys['other'][] = $key($other);
+        }
         HandleComponents::$componentStack = [];
-        $this->assertNotSame($inNews, $inTags);
+        $this->assertNotSame(...$keys['query']);
+        // Another error is one for all components.
+        $this->assertSame(...$keys['other']);
     }
 
     public function test_each_photo_without_a_copy_has_its_line(): void

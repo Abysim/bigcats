@@ -20,7 +20,7 @@ class RepeatedErrors
         $query = '';
         while (true) {
             if ($e instanceof QueryException) {
-                $query = self::queryNames($e);
+                $query = self::component() . '|' . self::queryNames($e);
             }
             // An error in a page's template comes wrapped in a ViewException or several.
             if ($e->getPrevious() === null) {
@@ -30,7 +30,7 @@ class RepeatedErrors
         }
 
         return Limit::perHour(self::PER_HOUR)->by(implode('|', [
-            'error-log', $e::class, $e->getCode(), $e->getFile(), $e->getLine(), self::siteCode($e), self::component(), $query,
+            'error-log', $e::class, $e->getCode(), $e->getFile(), $e->getLine(), self::siteCode($e), $query,
         ]));
     }
 
@@ -45,7 +45,10 @@ class RepeatedErrors
         return implode(',', array_unique($names[1]));
     }
 
-    /** The page or widget that was being shown: Filament's tables all lead to an error through the same code. */
+    /**
+     * The page or widget that was being shown: Filament's tables all lead to the database through the same code. Only for
+     * queries: any other error in Livewire's or Filament's code is one error, whichever component it happens in.
+     */
     private static function component(): string
     {
         $component = Livewire::current();
