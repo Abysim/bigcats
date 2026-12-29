@@ -111,6 +111,43 @@ class LivewireLimitsTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_the_login_form_answers_to_a_wrong_password_and_to_many_tries(): void
+    {
+        $user = User::factory()->create(['id' => 1]);
+        $page = $this->get('/admin/login');
+        $try = fn (string $password): TestResponse => $this->livewire($page, 'filament.pages.auth.login', ['authenticate'], [
+            'data.email' => $user->email, 'data.password' => $password,
+        ])->assertOk();
+
+        $this->assertStringContainsString(e(__('filament-panels::pages/auth/login.messages.failed')), $this->html($try('wrong')));
+        for ($i = 0; $i < 4; $i++) {
+            $try('wrong');
+        }
+        $try('password'); // the sixth in a minute
+        $this->assertGuest();
+
+        $this->travel(61)->seconds();
+        $try('password');
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_a_visitor_calls_nothing_else_on_the_login_page(): void
+    {
+        Exceptions::fake();
+        $page = $this->get('/admin/login');
+
+        foreach ([
+            'filament.pages.auth.login' => ['form', 'mountFormComponentAction', 'getFormSelectOptions', '__dispatch', '_startUpload', 'noSuchMethod'],
+            'filament.livewire.notifications' => ['pushNotification', 'removeNotification', '_startUpload'],
+        ] as $component => $methods) {
+            foreach ($methods as $method) {
+                $this->livewire($page, $component, [[$method, ['x']]])->assertStatus(400);
+            }
+        }
+
+        Exceptions::assertNothingReported();
+    }
+
     public function test_notifications(): void
     {
         $this->livewire($this->get('/news'), 'filament.livewire.notifications', [['__dispatch', ['notificationsSent', []]]])->assertOk();

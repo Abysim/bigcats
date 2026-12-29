@@ -27,6 +27,6 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         // A request without a token gets a 401, not a redirect to a "login" route, which the site doesn't have.
         $exceptions->shouldRenderJsonWhen(fn (Request $request, Throwable $e) => $request->is('api/*') || $request->expectsJson());
-        $exceptions->throttle(fn (Throwable $e) => RepeatedErrors::limit($e));
+        $exceptions->dontReportWhen(fn (Throwable $e) => RepeatedErrors::isRepeated($e));
         $exceptions->render(fn (HttpExceptionInterface $e, Request $request) => ErrorPage::render($e, $request));
     })->create();

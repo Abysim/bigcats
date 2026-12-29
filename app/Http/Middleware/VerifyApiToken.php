@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Logging\RepeatedErrors;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -25,12 +26,15 @@ class VerifyApiToken
             || !is_string($provided)
             || !hash_equals($expected, $provided)
         ) {
-            Log::warning("api token ($name) rejected: " . json_encode([
-                'ip' => $request->ip(),
-                // Anyone can send these; logs come back through the MCP logs tool, so keep them short.
-                'ua' => mb_substr((string) preg_replace('/[^\x20-\x7E]/', '?', (string) $request->userAgent()), 0, 120),
-                'path' => mb_substr($request->path(), 0, 120),
-            ], JSON_UNESCAPED_UNICODE));
+            // Anyone can send these: the first ones of each hour are enough.
+            if (RepeatedErrors::mayWrite("api-token|$name")) {
+                Log::warning("api token ($name) rejected: " . json_encode([
+                    'ip' => $request->ip(),
+                    // Logs come back through the MCP logs tool, so keep them short.
+                    'ua' => mb_substr((string) preg_replace('/[^\x20-\x7E]/', '?', (string) $request->userAgent()), 0, 120),
+                    'path' => mb_substr($request->path(), 0, 120),
+                ], JSON_UNESCAPED_UNICODE));
+            }
 
             return response()->json(['error' => 'Unauthorized'], 401, ['WWW-Authenticate' => 'Bearer']);
         }
