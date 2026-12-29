@@ -12,6 +12,19 @@ abstract class Controller
 {
     protected const MYSQL_DUPLICATE_ENTRY = 1062;
 
+    /** The bytes that the content columns hold (TEXT). A Cyrillic letter takes two. */
+    private const CONTENT_BYTES = 65535;
+
+    /** The answer to a content that its column can't hold, null to one that fits. Counts the finished HTML. */
+    protected function contentTooLongResponse(string $html): ?JsonResponse
+    {
+        $bytes = strlen($html);
+
+        return $bytes > self::CONTENT_BYTES
+            ? $this->errorResponse("The content takes $bytes bytes as HTML, more than " . self::CONTENT_BYTES . '.')
+            : null;
+    }
+
     protected function safeMarkdown(string $text): string
     {
         return Str::markdown($text, [

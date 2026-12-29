@@ -5,6 +5,7 @@ namespace App\Helpers;
 use GdImage;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -164,7 +165,9 @@ class Thumbnail
 
             return $target;
         } catch (Throwable $e) {
-            report(new RuntimeException("No thumbnail for $path: {$e->getMessage()}", previous: $e));
+            // A line for each photo; the trace is the same for many of them, and only the first ones get into the log.
+            Log::warning("No thumbnail for $path: {$e->getMessage()}");
+            report($e);
 
             return $path;
         } finally {

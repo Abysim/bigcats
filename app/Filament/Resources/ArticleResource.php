@@ -143,7 +143,7 @@ class ArticleResource extends Resource
                 ImageColumn::make('image')
                     ->getStateUsing(fn (Article $record): ?string => Thumbnail::path($record->image, Thumbnail::LIST))
                     ->extraImgAttributes(fn (Article $record): array => [
-                        'alt' => addslashes($record->image_caption),
+                        'alt' => (string) $record->image_caption,
                         'title' => $record->image_caption,
                     ]),
                 TextColumn::make('title')

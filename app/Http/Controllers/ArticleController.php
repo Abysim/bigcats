@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\Slug;
 use App\Models\Article;
 use App\Traits\DownloadsImages;
 use Illuminate\Database\QueryException;
@@ -32,6 +33,9 @@ class ArticleController extends Controller
         }
 
         $article = $this->createArticle($request, $frontpage);
+        if ($error = $this->contentTooLongResponse($article->content)) {
+            return $error;
+        }
         $imagePath = $this->downloadAndStoreImage($request->get('image'), 'articles');
         if (!$imagePath) {
             return $this->errorResponse('Failed to save image', 500);
@@ -59,7 +63,7 @@ class ArticleController extends Controller
     protected function validateRequest(Request $request)
     {
         return Validator::make($request->all(), [
-            'title' => 'required|string|max:500',
+            'title' => 'required|string|max:255',
             'content' => 'required|string|max:100000',
             'image' => [$request->boolean('update') ? 'nullable' : 'required', 'url', 'max:2048', 'regex:/^https:\/\//i'],
             'image_caption' => 'required|string|max:500',
@@ -101,6 +105,9 @@ class ArticleController extends Controller
 
         $article = $matches->first();
         $article->content = $this->safeMarkdown($request->get('content'));
+        if ($error = $this->contentTooLongResponse($article->content)) {
+            return $error;
+        }
         $article->image_caption = $request->get('image_caption');
         $article->source_url = $request->get('source_url');
         $article->source_name = $request->get('source_name');
@@ -117,7 +124,7 @@ class ArticleController extends Controller
 
     protected function generateUniqueSlug(string $title, int $parentId): string
     {
-        $baseSlug = Str::slug($title, language: config('app.locale'));
+        $baseSlug = Slug::fromTitle($title);
         $slug = $baseSlug;
         $counter = 2;
 

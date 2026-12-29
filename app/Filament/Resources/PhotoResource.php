@@ -96,8 +96,8 @@ class PhotoResource extends Resource
                 ImageColumn::make('thumbnail_url')
                     ->label('Photo')
                     ->extraImgAttributes(fn (Photo $record): array => [
-                        'alt' => e($record->name),
-                        'title' => e($record->name),
+                        'alt' => $record->name,
+                        'title' => $record->name,
                     ]),
                 TextColumn::make('name')
                     ->wrap()

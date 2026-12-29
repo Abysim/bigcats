@@ -3,6 +3,7 @@
 use App\Helpers\ErrorPage;
 use App\Http\Middleware\HttpRedirectMiddleware;
 use App\Http\Middleware\VerifyApiToken;
+use App\Logging\RepeatedErrors;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -24,5 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('filament/*') ? route('filament.admin.auth.login') : null);
     })
     ->withExceptions(function (Exceptions $exceptions) {
+        // A request without a token gets a 401, not a redirect to a "login" route, which the site doesn't have.
+        $exceptions->shouldRenderJsonWhen(fn (Request $request, Throwable $e) => $request->is('api/*') || $request->expectsJson());
+        $exceptions->throttle(fn (Throwable $e) => RepeatedErrors::limit($e));
         $exceptions->render(fn (HttpExceptionInterface $e, Request $request) => ErrorPage::render($e, $request));
     })->create();

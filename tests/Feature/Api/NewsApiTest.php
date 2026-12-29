@@ -4,7 +4,10 @@ namespace Tests\Feature\Api;
 
 use App\Models\News;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\TestCase;
 
 class NewsApiTest extends TestCase
@@ -81,6 +84,70 @@ class NewsApiTest extends TestCase
                 'status' => 'error',
                 'errors' => ['News with this title and date already exists'],
             ]);
+    }
+
+    public function test_a_browser_without_a_token_gets_401_too(): void
+    {
+        Exceptions::fake();
+
+        foreach (['news', 'articles', 'photos'] as $type) {
+            $this->post("/api/$type/create", [], ['Accept' => 'text/html'])->assertStatus(401)->assertJson(['message' => 'Unauthenticated.']);
+        }
+
+        Exceptions::assertNothingReported();
+    }
+
+    public function test_texts_longer_than_their_columns_are_refused_before_the_image_is_saved(): void
+    {
+        foreach (['title' => 255, 'image_caption' => 1024, 'source_name' => 255, 'author' => 255] as $field => $length) {
+            $this->withToken($this->token)->postJson('/api/news/create', $this->validNewsPayload([$field => str_repeat('я', $length + 1)]))
+                ->assertStatus(400)
+                ->assertJson(['status' => 'error']);
+        }
+
+        $this->assertDatabaseCount('news', 0);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    public function test_a_content_that_its_column_cannot_hold_is_refused_before_the_image_is_saved(): void
+    {
+        // As HTML: <p>…</p> and a line break around the text.
+        $fits = str_repeat('я', 32763) . 'a';
+        $this->assertSame(65535, strlen("<p>$fits</p>\n"));
+
+        $this->withToken($this->token)->postJson('/api/news/create', $this->validNewsPayload(['content' => $fits . 'a']))
+            ->assertStatus(400)
+            ->assertJson(['status' => 'error']);
+        $this->assertDatabaseCount('news', 0);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+
+        $this->withToken($this->token)->postJson('/api/news/create', $this->validNewsPayload(['content' => $fits]))->assertOk();
+        $this->assertSame("<p>$fits</p>\n", News::sole()->content);
+    }
+
+    public function test_every_title_gets_an_address(): void
+    {
+        foreach (['!!!', '???', str_repeat('щ', 255)] as $title) {
+            $this->withToken($this->token)->postJson('/api/news/create', $this->validNewsPayload(['title' => $title]))->assertOk();
+            $news = News::firstWhere('title', $title);
+            $this->assertNotSame('', $news->slug);
+            $this->get($news->getUrl())->assertOk();
+        }
+
+        $this->get('/news')->assertOk();
+        $this->artisan('sitemap:generate')->assertSuccessful();
+    }
+
+    public function test_a_fault_in_the_sitemap_does_not_stop_the_news(): void
+    {
+        Exceptions::fake();
+        $tag = $this->createTag('Amur Tiger');
+        Artisan::shouldReceive('call')->once()->andThrow(new RuntimeException('sitemap'));
+
+        $this->withToken($this->token)->postJson('/api/news/create', $this->validNewsPayload(['tags' => [$tag->fresh()->short_name]]))->assertOk();
+
+        $this->assertSame([$tag->id], News::firstWhere('title', 'Test News Title')->tags->modelKeys());
+        Exceptions::assertReported(fn (RuntimeException $e): bool => $e->getMessage() === 'sitemap');
     }
 
     public function test_create_news_successfully(): void

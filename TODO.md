@@ -19,6 +19,9 @@ Solo task list for the BigCats project. Newest items at the top of each section.
 ## Done
 <!-- Completed items, most recent first. Trim periodically. -->
 
+- **Bug:** captions and titles with quotes or signs like `<` and `&` are shown exactly as written in the photos' descriptions (`alt`, `title`), on the site and in the admin panel
+- **Log:** a request to the API without a token gets a 401 and is not logged as an error; the same error is written at most 10 times an hour, long messages are cut, and with `LOG_CHANNEL=daily` in `.env` the log is a file a day, kept for 14 days
+- **Bug:** a title without letters or digits gets an address too, a text longer than its column is refused with the reason, before its photo is saved, and a fault in the sitemap no longer stops a news item from getting its tags
 - **Bug:** the search in the admin's table of news answered 500 to any text; it works now, by title, source and tag
 - **Speed:** limits on what one visitor's request to a page may ask for, far above what the pages send (`LivewireLimits`): only the methods the public pages use, and only so many of them at once; the search takes the first 10 words. Signed-in users have no limits
 - **Speed:** the lists of news and of a tag's news show at most 50 records at once. "Всі" is gone from the choice (5, 10, 25, 50), and the number is checked on the server too: all 1081 news made a page of 15 MB, about 6 seconds of work
