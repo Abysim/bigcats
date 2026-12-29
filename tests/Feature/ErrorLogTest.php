@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\ViewException;
+use Livewire\Livewire;
 use Livewire\Mechanisms\HandleComponents\HandleComponents;
 use RuntimeException;
 use Tests\TestCase;
@@ -163,6 +164,16 @@ class ErrorLogTest extends TestCase
         }
 
         $this->assertSame(10, $this->entries('Connection refused'));
+    }
+
+    public function test_an_error_is_written_when_its_kind_is_unknown(): void
+    {
+        $error = $this->caught(fn () => DB::select('select broken'));
+        Livewire::shouldReceive('current')->andThrow(new RuntimeException('Livewire is broken'));
+
+        report($error);
+
+        $this->assertSame(1, $this->entries('select broken'));
     }
 
     public function test_an_entry_is_one_line_whatever_its_texts_hold(): void

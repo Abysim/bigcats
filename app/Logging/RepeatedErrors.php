@@ -22,7 +22,8 @@ class RepeatedErrors
 
     public static function isRepeated(Throwable $e): bool
     {
-        return ! self::mayWrite(self::kind($e));
+        // Not a failure here either: the error is written then.
+        return rescue(fn (): bool => ! self::mayWrite(self::kind($e)), rescue: false, report: false);
     }
 
     /** Counts a line of this kind for the log. The kinds must come from the code, never from what a request holds. */
