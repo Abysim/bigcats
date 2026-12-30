@@ -43,7 +43,7 @@ class McpServerTest extends TestCase
         }
 
         $this->rpc('initialize', [], 'wrong')->assertStatus(429);
-        Log::shouldHaveReceived('warning')->times(120);
+        Log::shouldHaveReceived('warning')->times(10);
     }
 
     public function test_unset_server_token_refuses_everyone(): void

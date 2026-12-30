@@ -3,6 +3,8 @@
 namespace App\Helpers;
 
 use Filament\Livewire\GlobalSearch;
+use Filament\Livewire\Notifications;
+use Filament\Pages\Auth\Login;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Livewire;
@@ -25,6 +27,13 @@ class LivewireLimits
     /** The methods that the public pages and widgets call. A new wire:click or $wire.method() there needs its method here. */
     private const METHODS = ['gotoPage', 'nextPage', 'previousPage', 'loadMore'];
 
+    /** The same for Filament's own components that a guest gets. A second step at the sign-in would need its methods here. */
+    private const FILAMENT_METHODS = [
+        GlobalSearch::class => [],
+        Login::class => ['authenticate'],
+        Notifications::class => ['__dispatch'], // a notification that was closed
+    ];
+
     public static function register(): void
     {
         Livewire::listen('request', function (array $components): void {
@@ -34,20 +43,23 @@ class LivewireLimits
         // Before Livewire's own handling of events and uploads.
         before('call', function (Component $component, string $method, mixed $params): void {
             abort_if(
-                Auth::guest() && self::isPublic($component) && ! self::isAllowed($component, $method, $params),
+                Auth::guest() && ! self::isAllowed($component, $method, $params),
                 400
             );
         });
     }
 
-    /** Of the public pages: their own components and the search, which sends no calls. */
-    private static function isPublic(Component $component): bool
-    {
-        return $component instanceof GlobalSearch || str_starts_with($component::class, 'App\\Filament\\App\\');
-    }
-
     private static function isAllowed(Component $component, string $method, mixed $params): bool
     {
+        foreach (self::FILAMENT_METHODS as $class => $methods) {
+            if ($component instanceof $class) {
+                return in_array($method, $methods, true);
+            }
+        }
+        if (! str_starts_with($component::class, 'App\\Filament\\App\\')) {
+            return true; // the admin panel's own, which ask for a sign-in themselves
+        }
+
         return in_array($method, self::METHODS, true)
             && method_exists($component, $method)
             && ($method !== 'gotoPage' || isset($params[0]));

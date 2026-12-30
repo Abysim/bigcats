@@ -51,6 +51,9 @@ return [
     |
     */
 
+    // Where App\Logging\RepeatedErrors counts, apart from the site's cache: that one is in the database.
+    'counts_store' => env('LOG_COUNTS_STORE', 'file'),
+
     'channels' => [
 
         'stack' => [

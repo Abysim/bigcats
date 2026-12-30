@@ -19,6 +19,7 @@ Solo task list for the BigCats project. Newest items at the top of each section.
 ## Done
 <!-- Completed items, most recent first. Trim periodically. -->
 
+- **Log:** entries are about 10 times shorter (one line and the calls that matter instead of whole traces), the limit on repeated errors works also when the database is down, rejected `/mcp` tokens are limited too, and the sign-in form takes only its own request from a guest
 - **Bug:** captions and titles with quotes or signs like `<` and `&` are shown exactly as written in the photos' descriptions (`alt`, `title`), on the site and in the admin panel
 - **Log:** a request to the API without a token gets a 401 and is not logged as an error; the same error is written at most 10 times an hour, long messages are cut, and with `LOG_CHANNEL=daily` in `.env` the log is a file a day, kept for 14 days
 - **Bug:** a title without letters or digits gets an address too, a text longer than its column is refused with the reason, before its photo is saved, and a fault in the sitemap no longer stops a news item from getting its tags

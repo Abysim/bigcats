@@ -2,20 +2,42 @@
 
 namespace App\Logging;
 
-use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 use Throwable;
 
 /**
  * How often the same error is written to the log. The same means of the same kind, from the same place in the code, so
- * that a frequent error doesn't hide another one: Laravel's own key is the class alone, one for all database errors.
+ * that a frequent error doesn't hide another one.
+ *
+ * Not Laravel's Exceptions::throttle(): it counts in the site's cache, which is in the database, so with the database down
+ * every error would be written. These counts are in files. The other limits stay in the database: they count by visitor,
+ * and the file cache never deletes what has expired. Here the kinds are few, and their files are used again.
  */
 class RepeatedErrors
 {
     private const PER_HOUR = 10;
 
-    public static function limit(Throwable $e): Limit
+    public static function isRepeated(Throwable $e): bool
+    {
+        // Not a failure here either: the error is written then.
+        return rescue(fn (): bool => ! self::mayWrite(self::kind($e)), rescue: false, report: false);
+    }
+
+    /** Counts a line of this kind for the log. The kinds must come from the code, never from what a request holds. */
+    public static function mayWrite(string $kind): bool
+    {
+        return rescue(
+            fn (): bool => (new RateLimiter(Cache::store(config('logging.counts_store'))))
+                ->attempt("log|$kind", self::PER_HOUR, fn (): bool => true, 3600),
+            rescue: true, // better too much in the log than nothing
+            report: false,
+        );
+    }
+
+    public static function kind(Throwable $e): string
     {
         $query = '';
         while (true) {
@@ -29,9 +51,7 @@ class RepeatedErrors
             $e = $e->getPrevious();
         }
 
-        return Limit::perHour(self::PER_HOUR)->by(implode('|', [
-            'error-log', $e::class, $e->getCode(), $e->getFile(), $e->getLine(), self::siteCode($e), $query,
-        ]));
+        return implode('|', [$e::class, $e->getCode(), $e->getFile(), $e->getLine(), self::siteCode($e), $query]);
     }
 
     /**
@@ -60,12 +80,16 @@ class RepeatedErrors
     private static function siteCode(Throwable $e): string
     {
         foreach ($e->getTrace() as $frame) {
-            $file = $frame['file'] ?? '';
-            if (str_starts_with($file, base_path()) && ! str_starts_with($file, base_path('vendor'))) {
-                return $file . ':' . ($frame['line'] ?? 0);
+            if (self::isSiteCode($frame['file'] ?? '')) {
+                return $frame['file'] . ':' . ($frame['line'] ?? 0);
             }
         }
 
         return '';
+    }
+
+    public static function isSiteCode(string $file): bool
+    {
+        return str_starts_with($file, base_path()) && ! str_starts_with($file, base_path('vendor'));
     }
 }
